@@ -74,7 +74,13 @@ public sealed class AddView : ScrollViewer
     void AddUrl()
     {
         if (string.IsNullOrWhiteSpace(_url.Text)) return;
-        _addUrl(_url.Text, CategoryText());
+        if (!CommandBuilder.TryWebAddress(_url.Text, out var address, allowBareHost: true))
+        {
+            _message.Text = CommandBuilder.WebAddressError;
+            _url.Focus();
+            return;
+        }
+        _addUrl(address!.AbsoluteUri, CategoryText());
         _url.Clear();
     }
 

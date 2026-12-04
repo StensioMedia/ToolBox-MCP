@@ -6,6 +6,8 @@ ToolBox är en Windows-panel för att hitta och starta egna skript, mappar, län
 
 Hämta Windows x64-installern från [Releases](https://github.com/StensioMedia/ToolBox-MCP/releases). Den innehåller .NET, desktopappen och MCP-servern. Starta ToolBox en gång för att skapa exempelkatalogen.
 
+URL-poster öppnar adresser med `http`, `https` eller `mailto`. Skriv exempelvis `example.org` i fältet Webbadress för att använda HTTPS.
+
 ## Anslut en MCP-klient
 
 Välj lokal stdio-transport i klienten och ange den installerade `ToolBox.Mcp.exe` som kommando. Följande exempel använder JSON-formatet för klienter med `mcpServers`. Byt ut sökvägen mot din installationsmapp.

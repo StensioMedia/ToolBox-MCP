@@ -62,7 +62,9 @@ public static class CommandBuilder
                 BatchPath = path, BatchArguments = args,
             },
             ScriptKind.Folder => new("explorer.exe", Quote(path), "", false, false),
-            ScriptKind.Url => new(path, "", "", false, false),
+            ScriptKind.Url => TryWebAddress(path, out var address)
+                ? new(address!.AbsoluteUri, "", "", false, false)
+                : throw new ArgumentException(WebAddressError, nameof(e)),
             _ => new(path, args, workDir, hidden, e.RunAsAdmin),
         };
     }
@@ -72,13 +74,34 @@ public static class CommandBuilder
 
     static string Quote(string s) => "\"" + s + "\"";
 
+    internal const string WebAddressError = "Ange en webbadress med http, https eller mailto.";
+
+    internal static bool TryWebAddress(string input, out Uri? address, bool allowBareHost = false)
+    {
+        var text = input.Trim();
+        if (allowBareHost && text.Length > 0 && !text.StartsWith('/') && !text.Contains('\\'))
+        {
+            var host = text.Split('/', '?', '#')[0];
+            // Preserve the editor's shortcut for bare domains, including an optional numeric port.
+            var colon = host.LastIndexOf(':');
+            if (colon > 0 && ushort.TryParse(host[(colon + 1)..], out _)) host = host[..colon];
+            if ((host.Contains('.') || host.Equals("localhost", StringComparison.OrdinalIgnoreCase))
+                && Uri.CheckHostName(host) is UriHostNameType.Dns or UriHostNameType.IPv4)
+                text = "https://" + text;
+        }
+
+        return Uri.TryCreate(text, UriKind.Absolute, out address)
+            && (address.Scheme == Uri.UriSchemeMailto
+                || ((address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps)
+                    && address.Host.Length > 0));
+    }
+
     /// <summary>Gissar typ från filändelse, används vid drag och släpp.</summary>
     public static ScriptKind GuessKind(string path)
     {
         path = Unquote(path);
         if (Directory.Exists(path)) return ScriptKind.Folder;
-        if (path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-            path.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return ScriptKind.Url;
+        if (TryWebAddress(path, out _)) return ScriptKind.Url;
         return Path.GetExtension(path).ToLowerInvariant() switch
         {
             ".ps1" => ScriptKind.PowerShell,
