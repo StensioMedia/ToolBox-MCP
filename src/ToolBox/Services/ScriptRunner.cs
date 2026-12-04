@@ -21,20 +21,33 @@ public static class ScriptRunner
         {
             card.State = RunState.Running;
             var proc = Process.Start(spec.StartInfo(forceAdmin));
-            if (proc is null) { Finish(card, RunState.Done); return; }
+            if (proc is null) { Finish(card, RunState.Started); return; }
 
             proc.Exited += (_, _) =>
             {
-                int code;
-                try { code = proc.ExitCode; } catch { code = 0; }
+                var state = StateAfterExit(proc);
                 proc.Dispose();
-                Application.Current?.Dispatcher.BeginInvoke(() => Finish(card, code == 0 ? RunState.Done : RunState.Failed));
+                Application.Current?.Dispatcher.BeginInvoke(() => Finish(card, state));
             };
-            proc.EnableRaisingEvents = true;
+            try { proc.EnableRaisingEvents = true; }
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException)
+            {
+                proc.Dispose();
+                Finish(card, RunState.Started);
+            }
         }
         catch (Win32Exception) { Fail(card); }      // t.ex. saknad fil eller avbruten UAC
         catch (InvalidOperationException) { Fail(card); }
         catch (ArgumentException) { Fail(card); }
+    }
+
+    internal static RunState StateAfterExit(Process process)
+    {
+        try { return process.ExitCode == 0 ? RunState.Done : RunState.Failed; }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException)
+        {
+            return RunState.Started;
+        }
     }
 
     static void Fail(CardVm card) => Finish(card, RunState.Failed);
