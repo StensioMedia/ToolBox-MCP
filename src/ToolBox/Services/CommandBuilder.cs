@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using ToolBox.Models;
 
@@ -8,7 +9,25 @@ public sealed record LaunchSpec(
     string Arguments,
     string WorkingDirectory,
     bool Hidden,
-    bool Admin);
+    bool Admin)
+{
+    internal string? BatchPath { get; init; }
+    internal string? BatchArguments { get; init; }
+
+    internal ProcessStartInfo StartInfo(bool forceAdmin = false)
+    {
+        if (BatchPath is { } path)
+            return BatchLauncher.StartInfo(path, BatchArguments!, WorkingDirectory, Hidden, Admin || forceAdmin);
+        var start = new ProcessStartInfo(FileName, Arguments)
+        {
+            UseShellExecute = true,
+            WindowStyle = Hidden ? ProcessWindowStyle.Hidden : ProcessWindowStyle.Normal,
+            WorkingDirectory = WorkingDirectory,
+        };
+        if (Admin || forceAdmin) start.Verb = "runas";
+        return start;
+    }
+}
 
 /// <summary>Gör om en ScriptEntry till ett kommando. Ren logik, inga processer startas här.</summary>
 public static class CommandBuilder
@@ -38,10 +57,10 @@ public static class CommandBuilder
                 hidden ? "pythonw.exe" : "python.exe",
                 $"{Quote(path)}{extra}",
                 workDir, hidden, e.RunAsAdmin),
-            ScriptKind.Batch => new(
-                "cmd.exe",
-                $"/c \"{Quote(path)}{(args.Length == 0 ? "" : " " + EscapeForCmd(args))}\"",
-                workDir, hidden, e.RunAsAdmin),
+            ScriptKind.Batch => new LaunchSpec("cmd.exe", BatchLauncher.Command, workDir, hidden, e.RunAsAdmin)
+            {
+                BatchPath = path, BatchArguments = args,
+            },
             ScriptKind.Folder => new("explorer.exe", Quote(path), "", false, false),
             ScriptKind.Url => new(path, "", "", false, false),
             _ => new(path, args, workDir, hidden, e.RunAsAdmin),
@@ -52,25 +71,6 @@ public static class CommandBuilder
     static string Unquote(string? path) => (path ?? "").Trim().Trim('"');
 
     static string Quote(string s) => "\"" + s + "\"";
-
-    /// <summary>
-    /// Escapar argument för cmd /c. Utanför citattecken får &amp; | &lt; &gt; ( ) ^ en ^ framför, och % blir %^
-    /// (utom sist) så att %VAR% inte expanderas. Inuti citattecken tolkar cmd inte de tecknen och allt lämnas orört.
-    /// </summary>
-    static string EscapeForCmd(string args)
-    {
-        var sb = new System.Text.StringBuilder(args.Length + 8);
-        var quoted = false;
-        for (var i = 0; i < args.Length; i++)
-        {
-            var c = args[i];
-            if (c == '"') quoted = !quoted;
-            else if (!quoted && c is '&' or '|' or '<' or '>' or '(' or ')' or '^') sb.Append('^');
-            else if (!quoted && c == '%' && i < args.Length - 1) { sb.Append("%^"); continue; }
-            sb.Append(c);
-        }
-        return sb.ToString();
-    }
 
     /// <summary>Gissar typ från filändelse, används vid drag och släpp.</summary>
     public static ScriptKind GuessKind(string path)

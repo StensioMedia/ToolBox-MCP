@@ -18,6 +18,11 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args.Length > 0 && e.Args[0] == BatchLauncher.Switch)
+        {
+            Shutdown(BatchLauncher.Run(e.Args));
+            return;
+        }
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         _single = new Mutex(true, @"Local\ToolBox.Single", out var first);
