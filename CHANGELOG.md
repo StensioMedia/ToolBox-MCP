@@ -8,7 +8,7 @@
 - Cards distinguish successful completion from a launch for which Windows provides no exit code.
 - The panel, settings, dialogs and tray menu support English and Swedish. The language can follow Windows or be chosen explicitly.
 - Panel placement, animation, list state and overlay navigation have dedicated classes. The test suite also checks native taskbar recovery and the two resource sets.
-- Added Dependabot, Windows release checks, a bug form and draft WinGet manifests.
+- Added Dependabot, a bug form and draft WinGet manifests. The [Windows test protocol](docs/testing.md) covers the release candidate on a real desktop, including UAC, Explorer restart, language selection and a 24-hour run.
 
 ## 1.2.1
 
