@@ -5,7 +5,7 @@ namespace ToolBox.Services;
 /// <summary>Bygger listan som visas: favoriter först, därefter en grupp per kategori.</summary>
 public sealed class ListBuilder
 {
-    public const string FavoritesLabel = "FAVORITER";
+    public static string FavoritesLabel => UiText.Get("Favorites");
 
     List<CardVm> _cards = new();
     public List<RowVm> Rows { get; private set; } = new();
@@ -14,7 +14,7 @@ public sealed class ListBuilder
 
     public void RebuildCards(IEnumerable<ScriptEntry> entries)
     {
-        // De nya korten tar över status från de gamla, så att "kör" slutar när processen som startades från det gamla kortet avslutas.
+        // De nya korten tar över status från de gamla, så att UiText.Get("Running") slutar när processen som startades från det gamla kortet avslutas.
         // Dubletter (samma namn och sökväg) får inte krascha: första träffen vinner.
         var previous = new Dictionary<(string Name, string Path), CardVm>(_cards.Count);
         foreach (var c in _cards) previous.TryAdd((c.Entry.Name, c.Entry.Path), c);

@@ -30,7 +30,7 @@ public class ListAndIconTests
     public void Other_categories_follow_alphabetically_as_headers()
     {
         var headers = ListBuilder.Build(Sample(), "").Where(r => r.IsHeader).Select(r => r.Label).ToList();
-        Assert.Equal(new[] { "FAVORITER", "LÄNKAR", "SKRIPT", "SYSTEM" }, headers);
+        Assert.Equal(new[] { ListBuilder.FavoritesLabel, "LÄNKAR", "SKRIPT", "SYSTEM" }, headers);
     }
 
     [Fact]

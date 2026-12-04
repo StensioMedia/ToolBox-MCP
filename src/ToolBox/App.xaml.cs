@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Windows;
@@ -40,6 +40,7 @@ public partial class App : Application
             args.Handled = true;   // ett fel i gränssnittet ska inte ta ner panelen
         };
 
+        UiText.Apply("auto");
         ThemeService.Apply(new ToolBox.Models.Settings());
         _window = new MainWindow();
 
@@ -59,7 +60,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             Log(ex);
-            _window.ShowError("ToolBox startade inte helt: " + ex.Message);
+            _window.ShowError(UiText.Format("StartupError", ex.Message));
         }
 
         // Efter några timmar utan att panelen öppnats har Windows annars flyttat ut en del av programmet till
@@ -74,14 +75,22 @@ public partial class App : Application
     void BuildTray()
     {
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Öppna", null, (_, _) => _window?.OpenAnimated());
-        menu.Items.Add("Redigera scripts.json", null, (_, _) => Views.MainWindow.OpenInEditor(ConfigStore.DefaultPath));
-        var auto = new Forms.ToolStripMenuItem("Starta med Windows") { CheckOnClick = true };
+        var open = menu.Items.Add(UiText.Get("Open"), null, (_, _) => _window?.OpenAnimated());
+        var edit = menu.Items.Add(UiText.Get("EditConfig"), null, (_, _) => Views.MainWindow.OpenInEditor(ConfigStore.DefaultPath));
+        var auto = new Forms.ToolStripMenuItem(UiText.Get("StartWindows")) { CheckOnClick = true };
         auto.Click += (_, _) => _window?.SetConfigFlag(s => s.Autostart = auto.Checked);
-        menu.Opening += (_, _) => auto.Checked = _window?.Config.Settings.Autostart ?? false;
         menu.Items.Add(auto);
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Avsluta", null, (_, _) => Shutdown());
+        var quit = menu.Items.Add(UiText.Get("Quit"), null, (_, _) => Shutdown());
+
+        menu.Opening += (_, _) =>
+        {
+            open.Text = UiText.Get("Open");
+            edit.Text = UiText.Get("EditConfig");
+            auto.Text = UiText.Get("StartWindows");
+            quit.Text = UiText.Get("Quit");
+            auto.Checked = _window?.Config.Settings.Autostart ?? false;
+        };
 
         _tray = new Forms.NotifyIcon
         {

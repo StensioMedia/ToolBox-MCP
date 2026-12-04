@@ -20,9 +20,9 @@
         <Geometry x:Key="CheckGeo">M5 13l4 4L19 7</Geometry>
 
         <ContextMenu x:Key="RowMenu" x:Shared="False" Opened="Menu_Opened" Closed="Menu_Closed">
-            <MenuItem Header="Favorit" Click="Fav_Click"/>
-            <MenuItem Header="Kör som administratör" Click="Admin_Click"/>
-            <MenuItem Header="Ta bort" Click="Remove_Click"/>
+            <MenuItem Header="{DynamicResource Text.Favorite}" Click="Fav_Click"/>
+            <MenuItem Header="{DynamicResource Text.RunAsAdmin}" Click="Admin_Click"/>
+            <MenuItem Header="{DynamicResource Text.Remove}" Click="Remove_Click"/>
         </ContextMenu>
 
         <!-- En rad: markeras med accentfärg, både med tangentbord och mus -->
@@ -118,7 +118,7 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentBrush}" Margin="0,1,6,0"/>
-                                <TextBlock Text="kör" FontSize="13" Foreground="{DynamicResource AccentSoft}"/>
+                                <TextBlock Text="{DynamicResource Text.Running}" FontSize="13" Foreground="{DynamicResource AccentSoft}"/>
                             </StackPanel>
                             <!-- klart -->
                             <Viewbox Width="15" Height="15" Margin="0,0,12,0">
@@ -138,7 +138,7 @@
                                 </Canvas>
                             </Viewbox>
                             <!-- startad med okänd slutstatus -->
-                            <TextBlock Text="↗" ToolTip="Startad – slutstatus saknas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,12,0">
+                            <TextBlock Text="↗" ToolTip="{DynamicResource Text.StartedUnknown}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,12,0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -203,7 +203,7 @@
                                   StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                         </Canvas>
                     </Viewbox>
-                    <TextBlock x:Name="SearchHint" Grid.Column="1" Text="Sök eller skriv ett kommando" FontSize="19"
+                    <TextBlock x:Name="SearchHint" Grid.Column="1" Text="{DynamicResource Text.Search}" FontSize="19"
                                Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" IsHitTestVisible="False"/>
                     <TextBox x:Name="SearchBox" Grid.Column="1" Background="Transparent" BorderThickness="0" FontSize="19"
                              Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource AccentBrush}"
@@ -220,7 +220,7 @@
                           HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Padding="10,8">
                 <Grid>
                     <ItemsControl x:Name="RowList" ItemTemplate="{StaticResource RowTemplate}"/>
-                    <TextBlock x:Name="EmptyText" Text="Inga script hittades.&#x0A;Dra en fil hit för att lägga till den."
+                    <TextBlock x:Name="EmptyText" Text="{DynamicResource Text.EmptyList}"
                                TextAlignment="Center" Foreground="{DynamicResource SubTextBrush}" FontSize="14"
                                VerticalAlignment="Top" Margin="0,60,0,0" Visibility="Collapsed"/>
                 </Grid>
@@ -246,12 +246,12 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Foreground="{DynamicResource SubTextBrush}" FontSize="12.5" VerticalAlignment="Center">
-                        <Run Foreground="{DynamicResource TextBrush}" Text="↑↓"/><Run Text=" välj    "/><Run Foreground="{DynamicResource TextBrush}" Text="↵"/><Run Text=" kör    "/><Run Foreground="{DynamicResource TextBrush}" Text="Ctrl ↵"/><Run Text=" som admin"/>
+                        <Run Foreground="{DynamicResource TextBrush}" Text="↑↓"/><Run Text="{DynamicResource Text.SelectHint}"/><Run Foreground="{DynamicResource TextBrush}" Text="↵"/><Run Text="{DynamicResource Text.RunHint}"/><Run Foreground="{DynamicResource TextBrush}" Text="Ctrl ↵"/><Run Text="{DynamicResource Text.AdminHint}"/>
                     </TextBlock>
                     <TextBlock x:Name="CountText" Grid.Column="1" FontSize="12.5" Foreground="{DynamicResource SubTextBrush}"
                                VerticalAlignment="Center" Margin="0,0,14,0"/>
                     <Button x:Name="AddButton" Grid.Column="2" Width="30" Height="30" Style="{StaticResource CardButton}"
-                            ToolTip="Lägg till script, program eller länk" Margin="0,0,6,0" Click="Add_Click">
+                            ToolTip="{DynamicResource Text.AddItem}" Margin="0,0,6,0" Click="Add_Click">
                         <Viewbox Width="15" Height="15">
                             <Canvas Width="24" Height="24">
                                 <Path Data="{StaticResource PlusGeo}" Stroke="{DynamicResource TextBrush}" StrokeThickness="2.2"
@@ -260,7 +260,7 @@
                         </Viewbox>
                     </Button>
                     <Button x:Name="SettingsButton" Grid.Column="3" Width="30" Height="30" Style="{StaticResource CardButton}"
-                            ToolTip="Inställningar" Click="Settings_Click">
+                            ToolTip="{DynamicResource Text.Settings}" Click="Settings_Click">
                         <Viewbox Width="15" Height="15">
                             <Canvas Width="24" Height="24">
                                 <Path Data="{StaticResource SlidersGeo}" Stroke="{DynamicResource TextBrush}" StrokeThickness="2"

@@ -9,6 +9,11 @@ public sealed record LoadResult(ToolBoxConfig Config, string? Error);
 /// <summary>Gemensamt JSON-format för ToolBox och katalogläsaren.</summary>
 public static class ConfigFormat
 {
+    static readonly System.Resources.ResourceManager Messages = new("ToolBox.Core.Resources.Strings", typeof(ConfigFormat).Assembly);
+
+    static string Message(string key, params object?[] values) =>
+        string.Format(Messages.GetString(key)!, values);
+
     public static readonly JsonSerializerOptions Json = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -27,18 +32,18 @@ public static class ConfigFormat
             Normalize(config);
             foreach (var s in config.Scripts)
             {
-                if (string.IsNullOrWhiteSpace(s.Name)) return new(new ToolBoxConfig(), "Ett script saknar namn.");
-                if (string.IsNullOrWhiteSpace(s.Path)) return new(new ToolBoxConfig(), $"'{s.Name}' saknar sökväg.");
+                if (string.IsNullOrWhiteSpace(s.Name)) return new(new ToolBoxConfig(), Message("MissingName"));
+                if (string.IsNullOrWhiteSpace(s.Path)) return new(new ToolBoxConfig(), Message("MissingPath", s.Name));
             }
             return new(config, null);
         }
         catch (JsonException e)
         {
-            return new(new ToolBoxConfig(), "scripts.json är felaktig: " + e.Message);
+            return new(new ToolBoxConfig(), Message("InvalidJson", e.Message));
         }
         catch (Exception e)
         {
-            return new(new ToolBoxConfig(), "scripts.json kunde inte tolkas: " + e.Message);
+            return new(new ToolBoxConfig(), Message("ParseFailure", e.Message));
         }
     }
 

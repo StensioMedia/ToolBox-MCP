@@ -41,8 +41,12 @@ CloseApplications=yes
 RestartApplications=no
 
 [Languages]
-Name: "swedish"; MessagesFile: "compiler:Languages\Swedish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "swedish"; MessagesFile: "compiler:Languages\Swedish.isl"
+
+[CustomMessages]
+english.StartToolBox=Start ToolBox now
+swedish.StartToolBox=Starta ToolBox nu
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -59,7 +63,7 @@ Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "Starta {#AppName} nu"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "{cm:StartToolBox}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 ; Stäng programmet innan filerna tas bort

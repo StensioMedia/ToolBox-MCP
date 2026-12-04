@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="InvalidJson" xml:space="preserve">
+    <value>scripts.json är felaktig: {0}</value>
+  </data>
+  <data name="MissingName" xml:space="preserve">
+    <value>Ett script saknar namn.</value>
+  </data>
+  <data name="MissingPath" xml:space="preserve">
+    <value>'{0}' saknar sökväg.</value>
+  </data>
+  <data name="ParseFailure" xml:space="preserve">
+    <value>scripts.json kunde inte tolkas: {0}</value>
+  </data>
+</root>

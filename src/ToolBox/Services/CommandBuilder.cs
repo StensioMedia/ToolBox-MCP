@@ -36,8 +36,8 @@ public static class CommandBuilder
     public static LaunchSpec Build(ScriptEntry e)
     {
         var raw = Unquote(e.Path);
-        if (raw.Length == 0) throw new ArgumentException("Sökvägen är tom.", nameof(e));
-        if (raw.Contains('"')) throw new ArgumentException($"Sökvägen innehåller citattecken: {e.Path}", nameof(e));
+        if (raw.Length == 0) throw new ArgumentException(UiText.Get("EmptyPath"), nameof(e));
+        if (raw.Contains('"')) throw new ArgumentException(UiText.Format("QuotedPath", e.Path), nameof(e));
 
         var path = Environment.ExpandEnvironmentVariables(raw);
         var workDir = string.IsNullOrWhiteSpace(e.WorkingDirectory)
@@ -74,7 +74,7 @@ public static class CommandBuilder
 
     static string Quote(string s) => "\"" + s + "\"";
 
-    internal const string WebAddressError = "Ange en webbadress med http, https eller mailto.";
+    internal static string WebAddressError => UiText.Get("InvalidAddress");
 
     internal static bool TryWebAddress(string input, out Uri? address, bool allowBareHost = false)
     {

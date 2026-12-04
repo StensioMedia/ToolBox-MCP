@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Accent" xml:space="preserve">
+    <value>Accentfärg</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Lägg till</value>
+  </data>
+  <data name="AddHelp" xml:space="preserve">
+    <value>Tips: du kan också redigera scripts.json direkt (knappen i inställningarna). Där går det att välja ikon, argument, arbetsmapp och att dölja fönstret.</value>
+  </data>
+  <data name="AddItem" xml:space="preserve">
+    <value>Lägg till script, program eller länk</value>
+  </data>
+  <data name="AddedCount" xml:space="preserve">
+    <value>Lade till {0} script</value>
+  </data>
+  <data name="AddedEntry" xml:space="preserve">
+    <value>Lade till {0}</value>
+  </data>
+  <data name="AdminHint" xml:space="preserve">
+    <value> som admin</value>
+  </data>
+  <data name="Animations" xml:space="preserve">
+    <value>Animationer</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatiskt</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Tillbaka</value>
+  </data>
+  <data name="BatchCharacters" xml:space="preserve">
+    <value>Bat-sökvägen eller argumenten innehåller ogiltiga tecken.</value>
+  </data>
+  <data name="Category" xml:space="preserve">
+    <value>Kategori</value>
+  </data>
+  <data name="CategoryHelp" xml:space="preserve">
+    <value>Nya script hamnar i den här gruppen. Du kan ändra den senare i scripts.json.</value>
+  </data>
+  <data name="ConfigBroken" xml:space="preserve">
+    <value>scripts.json har ett fel. Rätta filen först, annars skrivs den över.</value>
+  </data>
+  <data name="Coral" xml:space="preserve">
+    <value>Korall</value>
+  </data>
+  <data name="DefaultBlue" xml:space="preserve">
+    <value>Standard (blå)</value>
+  </data>
+  <data name="Desktop" xml:space="preserve">
+    <value>Skrivbordet</value>
+  </data>
+  <data name="EditConfig" xml:space="preserve">
+    <value>Redigera scripts.json</value>
+  </data>
+  <data name="EmbedButton" xml:space="preserve">
+    <value>Lägg knappen i aktivitetsfältet</value>
+  </data>
+  <data name="EmptyList" xml:space="preserve">
+    <value>Inga script hittades.
+Dra en fil hit för att lägga till den.</value>
+  </data>
+  <data name="EmptyPath" xml:space="preserve">
+    <value>Sökvägen är tom.</value>
+  </data>
+  <data name="English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Examples" xml:space="preserve">
+    <value>Exempel</value>
+  </data>
+  <data name="Explorer" xml:space="preserve">
+    <value>Utforskaren</value>
+  </data>
+  <data name="Fast" xml:space="preserve">
+    <value>Snabb</value>
+  </data>
+  <data name="Favorite" xml:space="preserve">
+    <value>Favorit</value>
+  </data>
+  <data name="Favorites" xml:space="preserve">
+    <value>FAVORITER</value>
+  </data>
+  <data name="FileFilter" xml:space="preserve">
+    <value>Program, genvägar och script|*.exe;*.lnk;*.ps1;*.py;*.pyw;*.bat;*.cmd|Alla filer|*.*</value>
+  </data>
+  <data name="FileTypes" xml:space="preserve">
+    <value>exe, lnk, ps1, py, bat och fler</value>
+  </data>
+  <data name="Folder" xml:space="preserve">
+    <value>Mapp…</value>
+  </data>
+  <data name="FolderHelp" xml:space="preserve">
+    <value>Öppnas i Utforskaren</value>
+  </data>
+  <data name="General" xml:space="preserve">
+    <value>Allmänt</value>
+  </data>
+  <data name="Green" xml:space="preserve">
+    <value>Grön</value>
+  </data>
+  <data name="HelloScript" xml:space="preserve">
+    <value>Hej från ToolBox!</value>
+  </data>
+  <data name="HideScroll" xml:space="preserve">
+    <value>Dölj rullisten (panelen blir högre)</value>
+  </data>
+  <data name="Hotkey" xml:space="preserve">
+    <value>Genväg för att öppna</value>
+  </data>
+  <data name="HotkeyPrompt" xml:space="preserve">
+    <value>Tryck ny genväg…</value>
+  </data>
+  <data name="HotkeyTip" xml:space="preserve">
+    <value>Klicka och tryck en ny tangentkombination</value>
+  </data>
+  <data name="InvalidAddress" xml:space="preserve">
+    <value>Ange en webbadress med http, https eller mailto.</value>
+  </data>
+  <data name="InvalidHotkey" xml:space="preserve">
+    <value>Genvägen '{0}' går inte att tolka.</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Språk</value>
+  </data>
+  <data name="Links" xml:space="preserve">
+    <value>Länkar</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>Lista</value>
+  </data>
+  <data name="Narrow" xml:space="preserve">
+    <value>Smal</value>
+  </data>
+  <data name="Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="OccupiedHotkey" xml:space="preserve">
+    <value>Genvägen {0} används redan av ett annat program.</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Av</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Öppna</value>
+  </data>
+  <data name="OpenConfig" xml:space="preserve">
+    <value>Öppna scripts.json</value>
+  </data>
+  <data name="PickFile" xml:space="preserve">
+    <value>Program, genväg eller script…</value>
+  </data>
+  <data name="Pink" xml:space="preserve">
+    <value>Rosa</value>
+  </data>
+  <data name="Purple" xml:space="preserve">
+    <value>Lila</value>
+  </data>
+  <data name="Quit" xml:space="preserve">
+    <value>Avsluta</value>
+  </data>
+  <data name="QuotedPath" xml:space="preserve">
+    <value>Sökvägen innehåller citattecken: {0}</value>
+  </data>
+  <data name="ReadError" xml:space="preserve">
+    <value>Kunde inte läsa scripts.json: {0}</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Ta bort</value>
+  </data>
+  <data name="RunAsAdmin" xml:space="preserve">
+    <value>Kör som administratör</value>
+  </data>
+  <data name="RunHint" xml:space="preserve">
+    <value> kör    </value>
+  </data>
+  <data name="Running" xml:space="preserve">
+    <value>kör</value>
+  </data>
+  <data name="ScriptCount" xml:space="preserve">
+    <value>{0} script</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Sök eller skriv ett kommando</value>
+  </data>
+  <data name="SelectFiles" xml:space="preserve">
+    <value>Välj program, genvägar eller script</value>
+  </data>
+  <data name="SelectFolder" xml:space="preserve">
+    <value>Välj en mapp att lägga till</value>
+  </data>
+  <data name="SelectHint" xml:space="preserve">
+    <value> välj    </value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Inställningar</value>
+  </data>
+  <data name="ShowButton" xml:space="preserve">
+    <value>Visa knappen vid aktivitetsfältet</value>
+  </data>
+  <data name="SingleScript" xml:space="preserve">
+    <value>1 script</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Storlek</value>
+  </data>
+  <data name="Slow" xml:space="preserve">
+    <value>Lugn</value>
+  </data>
+  <data name="StartWindows" xml:space="preserve">
+    <value>Starta med Windows</value>
+  </data>
+  <data name="StartedUnknown" xml:space="preserve">
+    <value>Startad – slutstatus saknas</value>
+  </data>
+  <data name="StartupError" xml:space="preserve">
+    <value>ToolBox startade inte helt: {0}</value>
+  </data>
+  <data name="Swedish" xml:space="preserve">
+    <value>Svenska</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="TaskManager" xml:space="preserve">
+    <value>Aktivitetshanteraren</value>
+  </data>
+  <data name="TaskbarTip" xml:space="preserve">
+    <value>ToolBox  (Ctrl+Alt+T)</value>
+  </data>
+  <data name="Terminal" xml:space="preserve">
+    <value>Terminal</value>
+  </data>
+  <data name="Turquoise" xml:space="preserve">
+    <value>Turkos</value>
+  </data>
+  <data name="WebAddress" xml:space="preserve">
+    <value>Webbadress</value>
+  </data>
+  <data name="Wide" xml:space="preserve">
+    <value>Bred</value>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Panelbredd</value>
+  </data>
+  <data name="WindowsAccent" xml:space="preserve">
+    <value>Windows accentfärg</value>
+  </data>
+  <data name="WriteError" xml:space="preserve">
+    <value>Kunde inte spara scripts.json: {0}</value>
+  </data>
+  <data name="Yellow" xml:space="preserve">
+    <value>Gul</value>
+  </data>
+</root>

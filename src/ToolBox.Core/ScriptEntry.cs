@@ -35,6 +35,7 @@ public sealed class Settings
     public string Hotkey { get; set; } = "Ctrl+Alt+T";
     /// <summary>Visar knappen längst ner till vänster vid aktivitetsfältet.</summary>
     public bool ShowButton { get; set; } = true;
+    public string Language { get; set; } = "auto";
     public bool EmbedButton { get; set; } = true;
     /// <summary>Knappens läge i pixlar från primära skärmens övre vänstra hörn. -1 = standardplatsen vid aktivitetsfältet.</summary>
     public int ButtonX { get; set; } = -1;
