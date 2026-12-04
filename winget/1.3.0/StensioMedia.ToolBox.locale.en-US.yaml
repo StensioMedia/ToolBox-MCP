@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+
+PackageIdentifier: StensioMedia.ToolBox
+PackageVersion: 1.3.0
+PackageLocale: en-US
+Publisher: Stensio Media
+PublisherUrl: https://github.com/StensioMedia
+PublisherSupportUrl: https://github.com/StensioMedia/ToolBox-MCP/issues
+PackageName: ToolBox
+PackageUrl: https://github.com/StensioMedia/ToolBox-MCP
+License: MIT
+LicenseUrl: https://github.com/StensioMedia/ToolBox-MCP/blob/main/LICENSE
+ShortDescription: A Windows launcher for scripts, folders, links and applications with a read-only MCP catalog server.
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

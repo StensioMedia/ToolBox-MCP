@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a reproducible problem in the ToolBox panel, installer or catalog server.
+title: "[Bug] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: ToolBox version
+      placeholder: e.g. 1.2.1
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and build
+    validations:
+      required: true
+  - type: textarea
+    id: displays
+    attributes:
+      label: Displays and taskbar
+      description: Include the number of displays, their scaling, taskbar edge, auto-hide and whether the button is embedded.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps, expected result and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Relevant error.log excerpt
+      description: The log is at %APPDATA%\ToolBox\error.log. Remove personal paths, script arguments and sensitive values before sharing.
+      render: text
