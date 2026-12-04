@@ -137,6 +137,20 @@
                                           StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                                 </Canvas>
                             </Viewbox>
+                            <!-- startad med okänd slutstatus -->
+                            <TextBlock Text="↗" ToolTip="Startad – slutstatus saknas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,12,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Card.IsStarted}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
                             <!-- misslyckades -->
                             <TextBlock Text="✕" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ErrBrush}" Margin="0,0,12,0">
                                 <TextBlock.Style>

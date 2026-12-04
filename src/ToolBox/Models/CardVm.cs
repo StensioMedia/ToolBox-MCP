@@ -6,7 +6,7 @@ using ToolBox.Services;
 
 namespace ToolBox.Models;
 
-public enum RunState { Idle, Running, Done, Failed }
+public enum RunState { Idle, Running, Done, Failed, Started }
 
 /// <summary>Ett script som det visas i listan.</summary>
 public sealed class CardVm : INotifyPropertyChanged
@@ -58,6 +58,7 @@ public sealed class CardVm : INotifyPropertyChanged
                 OnChanged();
                 OnChanged(nameof(IsRunning));
                 OnChanged(nameof(IsDone));
+                OnChanged(nameof(IsStarted));
                 OnChanged(nameof(IsFailed));
             }
             if (Successor is { } next) next.State = value;
@@ -79,6 +80,7 @@ public sealed class CardVm : INotifyPropertyChanged
     }
 
     public bool IsRunning => _state == RunState.Running;
+    public bool IsStarted => _state == RunState.Started;
     public bool IsDone => _state == RunState.Done;
     public bool IsFailed => _state == RunState.Failed;
 
