@@ -177,7 +177,7 @@ public class ConfigStoreTests
             using (new FileStream(path + ".tmp", FileMode.Create, FileAccess.Write, FileShare.None))
                 ConfigStore.Save(path, new ToolBoxConfig());
             Assert.Null(ConfigStore.Load(path).Error);
-            Assert.Empty(Directory.GetFiles(dir, "*.tmp").Where(f => !f.EndsWith("scripts.json.tmp")));
+            Assert.DoesNotContain(Directory.GetFiles(dir, "*.tmp"), f => !f.EndsWith("scripts.json.tmp"));
         }
         finally { Directory.Delete(dir, true); }
     }
