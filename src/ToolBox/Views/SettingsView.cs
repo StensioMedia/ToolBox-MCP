@@ -64,6 +64,7 @@ public sealed class SettingsView : ScrollViewer
         root.Children.Add(Heading("System"));
         root.Children.Add(HotkeyRow(s));
         root.Children.Add(ToggleRow("Visa knappen vid aktivitetsfältet", s.ShowButton, v => _change(x => x.ShowButton = v)));
+        root.Children.Add(ToggleRow("Lägg knappen i aktivitetsfältet", s.EmbedButton, v => _change(x => x.EmbedButton = v)));
         root.Children.Add(ToggleRow("Starta med Windows", s.Autostart, v => _change(x => x.Autostart = v)));
         root.Children.Add(JsonButton());
 

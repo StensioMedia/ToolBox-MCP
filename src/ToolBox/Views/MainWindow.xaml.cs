@@ -25,7 +25,7 @@ public partial class MainWindow : Window
     readonly string _configPath = ConfigStore.DefaultPath;
     readonly DispatcherTimer _reloadTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     FileSystemWatcher? _watcher;
-    LauncherButton? _button;
+    LauncherButtonHost? _button;
     SettingsView? _settingsView;
     AddView? _addView;
     ToolBoxConfig _config = new();
@@ -87,8 +87,7 @@ public partial class MainWindow : Window
     {
         if (_button is not null)
         {
-            _button.StopKeepOnTop();
-            try { _button.Close(); } catch (InvalidOperationException) { /* redan stängd när fältet försvann */ }
+            _button.Close();
             _button = null;
         }
         ApplyButton();
@@ -199,7 +198,7 @@ public partial class MainWindow : Window
         void Undo()
         {
             _settingsView?.Rebuild();
-            if (_button is { IsVisible: true }) _button.Place();
+            _button?.Place();
         }
     }
 
@@ -254,7 +253,7 @@ public partial class MainWindow : Window
         {
             if (_button is null)
             {
-                _button = new LauncherButton();
+                _button = new LauncherButtonHost(Dispatcher);
                 _button.Clicked += Toggle;
                 _button.Moved += (x, y) => Change(s =>
                 {
@@ -265,17 +264,13 @@ public partial class MainWindow : Window
                 _button.MovedInTaskbar += offset => Change(s => s.ButtonOffsetRight = offset);
             }
             var st = _config.Settings;
-            _button.CustomPos = st.ButtonX >= 0 && st.ButtonY >= 0 ? (st.ButtonX, st.ButtonY) : null;
-            _button.TaskbarOffset = st.ButtonOffsetRight >= 0 ? st.ButtonOffsetRight : null;
-            if (!_button.IsVisible) _button.Show();
-            _button.Place();
-            _button.SetActive(IsOpen && !_closing);
-            _button.StartKeepOnTop();
+            _button.Show(st.EmbedButton, st.ButtonX >= 0 && st.ButtonY >= 0 ? (st.ButtonX, st.ButtonY) : null,
+                st.ButtonOffsetRight >= 0 ? st.ButtonOffsetRight : null, IsOpen && !_closing);
         }
         else
         {
-            _button?.StopKeepOnTop();
-            _button?.Hide();
+            _button?.Close();
+            _button = null;
         }
     }
 

@@ -216,14 +216,41 @@ internal static class NativeMethods
     /// Gör fönstret till ett barnfönster i aktivitetsfältet. Då följer det med fältet in i det lager (band) Windows
     /// flyttar fältet till när Sök eller Start är öppet, och försvinner aldrig bakom det. Falskt om det inte gick.
     /// </summary>
-    public static bool EmbedInTaskbar(IntPtr hwnd)
+    public static bool EmbedInTaskbar(IntPtr hwnd, IntPtr taskbar)
     {
-        var taskbar = Taskbar();
         if (taskbar == IntPtr.Zero) return false;
         SetWindowLong(hwnd, GWL_STYLE, (GetWindowLong(hwnd, GWL_STYLE) & ~WS_POPUP) | WS_CHILD);
         SetWindowLong(hwnd, GWL_EXSTYLE, GetWindowLong(hwnd, GWL_EXSTYLE) & ~WS_EX_TOPMOST);
         SetParent(hwnd, taskbar);
-        return GetAncestor(hwnd, GA_PARENT) == taskbar;
+        if (GetAncestor(hwnd, GA_PARENT) == taskbar) return true;
+        RestorePopupStyle(hwnd);
+        return false;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW")]
+    static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message, UIntPtr wParam, IntPtr lParam,
+        uint flags, uint milliseconds, out UIntPtr result);
+
+    // Probe from a thread independent of the two queues linked by SetParent.
+    public static bool Responds(IntPtr hwnd) => hwnd != IntPtr.Zero
+        && SendMessageTimeout(hwnd, 0 /* WM_NULL */, UIntPtr.Zero, IntPtr.Zero,
+            0x0002 /* SMTO_ABORTIFHUNG */ | 0x0020 /* SMTO_ERRORONEXIT */, 500, out _) != IntPtr.Zero;
+
+    public static bool DetachFromTaskbar(IntPtr hwnd)
+    {
+        SetParent(hwnd, IntPtr.Zero);
+        if (GetAncestor(hwnd, GA_PARENT) != GetDesktopWindow()) return false;
+        RestorePopupStyle(hwnd);
+        return true;
+    }
+
+    [DllImport("user32.dll")] static extern IntPtr GetDesktopWindow();
+
+    static void RestorePopupStyle(IntPtr hwnd)
+    {
+        SetWindowLong(hwnd, GWL_STYLE, (GetWindowLong(hwnd, GWL_STYLE) & ~WS_CHILD) | WS_POPUP);
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | 0x20 /* SWP_FRAMECHANGED */);
     }
 
     public static Services.PxRect? WindowRect(IntPtr hwnd) =>
