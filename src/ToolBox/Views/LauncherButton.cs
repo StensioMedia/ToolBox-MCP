@@ -243,7 +243,7 @@ public sealed class LauncherButton : Window
     }
 
     /// <summary>Lägger knappen direkt till vänster om systemfältet och fönster dockade intill det, eller på den sparade platsen.</summary>
-    public void Place()
+    public void Place(bool forceNativePosition = false)
     {
         if (Dragging) return;
 
@@ -283,6 +283,9 @@ public sealed class LauncherButton : Window
 
         Left = x / dpi.DpiScaleX;
         Top = y / dpi.DpiScaleY;
+        // SetParent changes coordinate spaces even when the cached WPF properties have the same values.
+        if (forceNativePosition)
+            NativeMethods.MoveTo(new WindowInteropHelper(this).Handle, (int)Math.Round(x), (int)Math.Round(y));
     }
 
     // Händelsedriven: lyfts direkt när z-ordningen ändras (aktivitetsfältet lyfter sig själv när man klickar),
@@ -318,7 +321,14 @@ public sealed class LauncherButton : Window
         _misses = 0;
         _embedRequested = enabled;
         if (!enabled && Embedded)
-            Embedded = !NativeMethods.DetachFromTaskbar(new WindowInteropHelper(this).Handle);
+            Detach(new WindowInteropHelper(this).Handle);
+    }
+
+    void Detach(IntPtr hwnd)
+    {
+        if (!NativeMethods.DetachFromTaskbar(hwnd)) return;
+        Embedded = false;
+        Place(forceNativePosition: true);
     }
 
     internal async Task<bool> UpdateEmbeddingAsync()
@@ -328,7 +338,7 @@ public sealed class LauncherButton : Window
         if (hwnd == IntPtr.Zero) return false;
         if (!_embedRequested)
         {
-            if (Embedded) Embedded = !NativeMethods.DetachFromTaskbar(hwnd);
+            if (Embedded) Detach(hwnd);
             return !Embedded;
         }
 
@@ -348,7 +358,7 @@ public sealed class LauncherButton : Window
             }
 
             _misses = Math.Min(2, _misses + 1);
-            if (_misses == 2 && Embedded) Embedded = !NativeMethods.DetachFromTaskbar(hwnd);
+            if (_misses == 2 && Embedded) Detach(hwnd);
             return !Embedded;
         }
         finally { _probing = false; }

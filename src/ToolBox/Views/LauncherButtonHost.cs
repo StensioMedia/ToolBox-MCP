@@ -18,6 +18,12 @@ internal sealed class LauncherButtonHost
         var thread = new Thread(() =>
         {
             var dispatcher = Dispatcher.CurrentDispatcher;
+            dispatcher.UnhandledException += (_, args) =>
+            {
+                args.Handled = true;
+                var error = args.Exception;
+                _ = Task.Run(() => App.Log(error));
+            };
             ready.SetResult(dispatcher);
             Dispatcher.Run();
         }) { IsBackground = true, Name = "ToolBox taskbar button" };
@@ -34,11 +40,6 @@ internal sealed class LauncherButtonHost
             _button.Moved += (x, y) => OnPanel(() => Moved?.Invoke(x, y));
             _button.MovedInTaskbar += offset => OnPanel(() => MovedInTaskbar?.Invoke(offset));
         });
-        _dispatcher.UnhandledException += (_, args) =>
-        {
-            args.Handled = true;
-            _ = Task.Run(() => App.Log(args.Exception));
-        };
     }
 
     public void Show(bool embed, (int, int)? position, int? offset, bool active) =>

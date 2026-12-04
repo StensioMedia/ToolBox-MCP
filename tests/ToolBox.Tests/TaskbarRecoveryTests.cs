@@ -26,7 +26,7 @@ public class TaskbarRecoveryTests
             Width = 10, Height = 10, WindowStyle = unchecked((int)0x80000000),
         }));
         var taskbar = await parentThread.Dispatcher.InvokeAsync(() => parent.Handle);
-        var button = await buttonThread.Dispatcher.InvokeAsync(() => new LauncherButton(() => taskbar));
+        var button = await buttonThread.Dispatcher.InvokeAsync(() => new LauncherButton(() => taskbar) { CustomPos = (117, 39) });
         var hwnd = await buttonThread.Dispatcher.InvokeAsync(() => new WindowInteropHelper(button).EnsureHandle());
         async Task Probe()
         {
@@ -51,6 +51,9 @@ public class TaskbarRecoveryTests
             await Probe();
             Assert.NotEqual(taskbar, GetAncestor(hwnd, 1));
             Assert.True((GetWindowLong(hwnd, -16) & unchecked((int)0x80000000)) != 0);
+            var rect = ToolBox.Native.NativeMethods.WindowRect(hwnd);
+            Assert.Equal(117, rect?.Left);
+            Assert.Equal(39, rect?.Top);
             Assert.False(block.Task.IsCompleted);
             resume.Set();
             await block;
