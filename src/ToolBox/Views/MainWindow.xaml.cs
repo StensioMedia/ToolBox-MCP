@@ -444,10 +444,11 @@ public partial class MainWindow : Window
 
     void AddUrl(string url, string category)
     {
-        url = url.Trim();
-        if (url.Length == 0) return;
-        if (!url.Contains("://")) url = "https://" + url;
-        var name = Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host.Replace("www.", "") : url;
+        var address = new Uri(url, UriKind.Absolute);
+        var name = address.Scheme == Uri.UriSchemeMailto
+            ? address.GetComponents(UriComponents.UserInfo | UriComponents.Host, UriFormat.Unescaped)
+            : address.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? address.Host[4..] : address.Host;
+        if (string.IsNullOrEmpty(name)) name = url;
         AddEntries(new[] { new ScriptEntry { Name = name, Kind = ScriptKind.Url, Path = url, Category = category } });
     }
 

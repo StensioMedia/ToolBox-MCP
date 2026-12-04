@@ -51,7 +51,40 @@ public class CommandBuilderTests
     [Fact]
     public void Url_is_passed_through()
     {
-        Assert.Equal("https://x.se", CommandBuilder.Build(Entry(ScriptKind.Url, "https://x.se")).FileName);
+        Assert.Equal("https://x.se/", CommandBuilder.Build(Entry(ScriptKind.Url, "https://x.se")).FileName);
+    }
+
+    [Theory]
+    [InlineData("http://example.org", "http://example.org/")]
+    [InlineData("HTTPS://example.org/p?q=1", "https://example.org/p?q=1")]
+    [InlineData("mailto:someone@example.org", "mailto:someone@example.org")]
+    public void Url_entries_use_only_web_and_mail_schemes(string value, string expected) =>
+        Assert.Equal(expected, CommandBuilder.Build(Entry(ScriptKind.Url, value)).FileName);
+
+    [Theory]
+    [InlineData("file:///C:/test.exe")]
+    [InlineData(@"C:\x.exe")]
+    [InlineData(@"\\server\share\x.exe")]
+    [InlineData("//server/share/file")]
+    [InlineData("javascript:example")]
+    [InlineData("custom:123")]
+    [InlineData("ftp://example.org")]
+    [InlineData("")]
+    public void Invalid_addresses_are_rejected_by_editor_and_launcher(string value)
+    {
+        Assert.False(CommandBuilder.TryWebAddress(value, out _, allowBareHost: true));
+        Assert.Throws<ArgumentException>(() => CommandBuilder.Build(Entry(ScriptKind.Url, value)));
+    }
+
+    [Theory]
+    [InlineData("example.org", "https://example.org/")]
+    [InlineData("localhost:8080/a", "https://localhost:8080/a")]
+    [InlineData("example.org:443/a", "https://example.org/a")]
+    [InlineData("mailto:hello@example.org", "mailto:hello@example.org")]
+    public void Editor_normalizes_web_addresses(string value, string expected)
+    {
+        Assert.True(CommandBuilder.TryWebAddress(value, out var address, allowBareHost: true));
+        Assert.Equal(expected, address!.AbsoluteUri);
     }
 
     [Fact]
