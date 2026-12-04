@@ -15,17 +15,19 @@ public sealed class AddView : ScrollViewer
     readonly Action<string> _pickFolder;
     readonly Action<string, string> _addUrl;
     readonly Action _back;
+    readonly Func<string> _defaultCategory;
 
     TextBox _category = null!;
     TextBox _url = null!;
     TextBlock _message = null!;
 
-    public AddView(Action<string> pickFiles, Action<string> pickFolder, Action<string, string> addUrl, Action back)
+    public AddView(Action<string> pickFiles, Action<string> pickFolder, Action<string, string> addUrl, Action back, Func<string> defaultCategory)
     {
         _pickFiles = pickFiles;
         _pickFolder = pickFolder;
         _addUrl = addUrl;
         _back = back;
+        _defaultCategory = defaultCategory;
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
         Reset();
@@ -37,22 +39,22 @@ public sealed class AddView : ScrollViewer
         var root = new StackPanel { Margin = new Thickness(22, 0, 14, 16) };
         root.Children.Add(Header());
 
-        root.Children.Add(Heading("Kategori"));
-        _category = Field("Allmänt");
+        root.Children.Add(Heading(UiText.Get("Category")));
+        _category = Field(_defaultCategory());
         root.Children.Add(Frame(_category));
-        root.Children.Add(Hint("Nya script hamnar i den här gruppen. Du kan ändra den senare i scripts.json."));
+        root.Children.Add(Hint(UiText.Get("CategoryHelp")));
 
-        root.Children.Add(Heading("Lägg till"));
-        root.Children.Add(BigButton("Program, genväg eller script…", "exe, lnk, ps1, py, bat och fler", () => _pickFiles(CategoryText())));
-        root.Children.Add(BigButton("Mapp…", "Öppnas i Utforskaren", () => _pickFolder(CategoryText())));
+        root.Children.Add(Heading(UiText.Get("Add")));
+        root.Children.Add(BigButton(UiText.Get("PickFile"), UiText.Get("FileTypes"), () => _pickFiles(CategoryText())));
+        root.Children.Add(BigButton(UiText.Get("Folder"), UiText.Get("FolderHelp"), () => _pickFolder(CategoryText())));
 
-        root.Children.Add(Heading("Webbadress"));
+        root.Children.Add(Heading(UiText.Get("WebAddress")));
         var row = new Grid();
         row.ColumnDefinitions.Add(new ColumnDefinition());
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _url = Field("");
         var urlFrame = Frame(_url);
-        var add = SmallButton("Lägg till", AddUrl);
+        var add = SmallButton(UiText.Get("Add"), AddUrl);
         Grid.SetColumn(add, 1);
         row.Children.Add(urlFrame);
         row.Children.Add(add);
@@ -63,13 +65,13 @@ public sealed class AddView : ScrollViewer
         _message.SetResourceReference(TextBlock.ForegroundProperty, "AccentSoft");
         root.Children.Add(_message);
 
-        root.Children.Add(Hint("Tips: du kan också redigera scripts.json direkt (knappen i inställningarna). Där går det att välja ikon, argument, arbetsmapp och att dölja fönstret."));
+        root.Children.Add(Hint(UiText.Get("AddHelp")));
         Content = root;
     }
 
     public void ShowMessage(string text) => _message.Text = "✓  " + text;
 
-    string CategoryText() => string.IsNullOrWhiteSpace(_category.Text) ? "Allmänt" : _category.Text.Trim();
+    string CategoryText() => string.IsNullOrWhiteSpace(_category.Text) ? _defaultCategory() : _category.Text.Trim();
 
     void AddUrl()
     {
@@ -91,7 +93,7 @@ public sealed class AddView : ScrollViewer
         var grid = new Grid { Height = 66 };
         var title = new TextBlock
         {
-            Text = "Lägg till", FontSize = 21, FontFamily = (FontFamily)FindResource("UiFontSemi"),
+            Text = UiText.Get("Add"), FontSize = 21, FontFamily = (FontFamily)FindResource("UiFontSemi"),
             VerticalAlignment = VerticalAlignment.Center,
         };
         title.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
@@ -101,7 +103,7 @@ public sealed class AddView : ScrollViewer
         var close = new Button
         {
             Style = (Style)FindResource("CardButton"), Content = x, Width = 32, Height = 32,
-            HorizontalAlignment = HorizontalAlignment.Right, ToolTip = "Tillbaka", Background = Brushes.Transparent,
+            HorizontalAlignment = HorizontalAlignment.Right, ToolTip = UiText.Get("Back"), Background = Brushes.Transparent,
         };
         close.Click += (_, _) => _back();
 

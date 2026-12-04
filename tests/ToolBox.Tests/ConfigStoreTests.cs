@@ -30,7 +30,7 @@ public class ConfigStoreTests
     public void Entry_without_path_is_rejected()
     {
         var r = ConfigFormat.Parse("""{ "scripts": [ { "name": "A" } ] }""");
-        Assert.Contains("sökväg", r.Error);
+        Assert.Contains("'A'", r.Error);
     }
 
     [Fact]

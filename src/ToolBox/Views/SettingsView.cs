@@ -18,15 +18,15 @@ public sealed class SettingsView : ScrollViewer
     readonly Action _back;
 
     static readonly (string Value, string Label)[] Scales = { ("90", "90 %"), ("100", "100 %"), ("110", "110 %") };
-    static readonly (string Value, string Label)[] Widths = { ("420", "Smal"), ("480", "Normal"), ("560", "Bred") };
-    static readonly (string Value, string Label)[] Animations = { ("Off", "Av"), ("Fast", "Snabb"), ("Normal", "Normal"), ("Slow", "Lugn") };
+    static (string Value, string Label)[] Widths => [ ("420", UiText.Get("Narrow")), ("480", UiText.Get("Normal")), ("560", UiText.Get("Wide")) ];
+    static (string Value, string Label)[] Animations => [ ("Off", UiText.Get("Off")), ("Fast", UiText.Get("Fast")), ("Normal", UiText.Get("Normal")), ("Slow", UiText.Get("Slow")) ];
 
-    static readonly (string Hex, string Tip)[] Swatches =
-    {
-        ("", "Standard (blå)"), ("windows", "Windows accentfärg"),
-        ("#A78BFA", "Lila"), ("#F472B6", "Rosa"), ("#FB7185", "Korall"),
-        ("#FBBF24", "Gul"), ("#4ADE80", "Grön"), ("#2DD4BF", "Turkos"),
-    };
+    static (string Hex, string Tip)[] Swatches =>
+    [
+        ("", UiText.Get("DefaultBlue")), ("windows", UiText.Get("WindowsAccent")),
+        ("#A78BFA", UiText.Get("Purple")), ("#F472B6", UiText.Get("Pink")), ("#FB7185", UiText.Get("Coral")),
+        ("#FBBF24", UiText.Get("Yellow")), ("#4ADE80", UiText.Get("Green")), ("#2DD4BF", UiText.Get("Turquoise")),
+    ];
 
     public SettingsView(Func<Settings> get, Action<Action<Settings>> change, Action openJson, Action back)
     {
@@ -46,26 +46,30 @@ public sealed class SettingsView : ScrollViewer
 
         root.Children.Add(Header());
 
-        root.Children.Add(Heading("Storlek"));
+        root.Children.Add(Heading(UiText.Get("Language")));
+        root.Children.Add(Choice([("auto", UiText.Get("Automatic")), ("sv", UiText.Get("Swedish")), ("en", UiText.Get("English"))],
+            s.Language is "sv" or "en" ? s.Language : "auto", v => _change(x => x.Language = v)));
+
+        root.Children.Add(Heading(UiText.Get("Size")));
         root.Children.Add(Choice(Scales, s.Scale.ToString(), v => _change(x => x.Scale = int.Parse(v))));
 
-        root.Children.Add(Heading("Accentfärg"));
+        root.Children.Add(Heading(UiText.Get("Accent")));
         root.Children.Add(AccentRow(s));
 
-        root.Children.Add(Heading("Panelbredd"));
+        root.Children.Add(Heading(UiText.Get("Width")));
         root.Children.Add(Choice(Widths, s.PanelWidth.ToString(), v => _change(x => x.PanelWidth = int.Parse(v))));
 
-        root.Children.Add(Heading("Animationer"));
+        root.Children.Add(Heading(UiText.Get("Animations")));
         root.Children.Add(Choice(Animations, s.Animation, v => _change(x => x.Animation = v)));
 
-        root.Children.Add(Heading("Lista"));
-        root.Children.Add(ToggleRow("Dölj rullisten (panelen blir högre)", s.HideScrollbar, v => _change(x => x.HideScrollbar = v)));
+        root.Children.Add(Heading(UiText.Get("List")));
+        root.Children.Add(ToggleRow(UiText.Get("HideScroll"), s.HideScrollbar, v => _change(x => x.HideScrollbar = v)));
 
-        root.Children.Add(Heading("System"));
+        root.Children.Add(Heading(UiText.Get("System")));
         root.Children.Add(HotkeyRow(s));
-        root.Children.Add(ToggleRow("Visa knappen vid aktivitetsfältet", s.ShowButton, v => _change(x => x.ShowButton = v)));
-        root.Children.Add(ToggleRow("Lägg knappen i aktivitetsfältet", s.EmbedButton, v => _change(x => x.EmbedButton = v)));
-        root.Children.Add(ToggleRow("Starta med Windows", s.Autostart, v => _change(x => x.Autostart = v)));
+        root.Children.Add(ToggleRow(UiText.Get("ShowButton"), s.ShowButton, v => _change(x => x.ShowButton = v)));
+        root.Children.Add(ToggleRow(UiText.Get("EmbedButton"), s.EmbedButton, v => _change(x => x.EmbedButton = v)));
+        root.Children.Add(ToggleRow(UiText.Get("StartWindows"), s.Autostart, v => _change(x => x.Autostart = v)));
         root.Children.Add(JsonButton());
 
         Content = root;
@@ -78,7 +82,7 @@ public sealed class SettingsView : ScrollViewer
         var grid = new Grid { Height = 66 };
         var title = new TextBlock
         {
-            Text = "Inställningar", FontSize = 21, FontFamily = (FontFamily)FindResource("UiFontSemi"),
+            Text = UiText.Get("Settings"), FontSize = 21, FontFamily = (FontFamily)FindResource("UiFontSemi"),
             VerticalAlignment = VerticalAlignment.Center,
         };
         title.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
@@ -88,7 +92,7 @@ public sealed class SettingsView : ScrollViewer
         var close = new Button
         {
             Style = (Style)FindResource("CardButton"), Content = x, Width = 32, Height = 32,
-            HorizontalAlignment = HorizontalAlignment.Right, ToolTip = "Tillbaka", Background = Brushes.Transparent,
+            HorizontalAlignment = HorizontalAlignment.Right, ToolTip = UiText.Get("Back"), Background = Brushes.Transparent,
         };
         close.Click += (_, _) => _back();
 
@@ -183,18 +187,18 @@ public sealed class SettingsView : ScrollViewer
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var label = new TextBlock { Text = "Genväg för att öppna", FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
+        var label = new TextBlock { Text = UiText.Get("Hotkey"), FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
         label.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
 
         var box = new TextBox
         {
             Text = s.Hotkey, IsReadOnly = true, BorderThickness = new Thickness(0), Background = Brushes.Transparent,
             Padding = new Thickness(12, 6, 12, 6), MinWidth = 150, TextAlignment = TextAlignment.Center,
-            Cursor = Cursors.Hand, ToolTip = "Klicka och tryck en ny tangentkombination", FontSize = 14,
+            Cursor = Cursors.Hand, ToolTip = UiText.Get("HotkeyTip"), FontSize = 14,
         };
         box.SetResourceReference(Control.ForegroundProperty, "TextBrush");
         box.SetResourceReference(TextBoxBase.CaretBrushProperty, "TextBrush");
-        box.GotKeyboardFocus += (_, _) => box.Text = "Tryck ny genväg…";
+        box.GotKeyboardFocus += (_, _) => box.Text = UiText.Get("HotkeyPrompt");
         box.LostKeyboardFocus += (_, _) => box.Text = _get().Hotkey;
         box.PreviewKeyDown += (_, e) =>
         {
@@ -234,7 +238,7 @@ public sealed class SettingsView : ScrollViewer
 
     UIElement JsonButton()
     {
-        var text = new TextBlock { Text = "Öppna scripts.json", FontSize = 14, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 10) };
+        var text = new TextBlock { Text = UiText.Get("OpenConfig"), FontSize = 14, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 10) };
         text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         var button = new Button { Style = (Style)FindResource("CardButton"), Content = text, Margin = new Thickness(0, 16, 0, 0) };
         button.Click += (_, _) => _openJson();

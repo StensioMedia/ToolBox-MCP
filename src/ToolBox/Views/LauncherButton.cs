@@ -52,7 +52,7 @@ public sealed class LauncherButton : Window
         Background = Brushes.Transparent;
         Width = ButtonPlacement.Width;
         Height = ButtonPlacement.Height;
-        ToolTip = "ToolBox  (Ctrl+Alt+T)";
+        ToolTip = UiText.Get("TaskbarTip");
 
         _icon = new Viewbox { Width = 28, Height = 28, Child = ToolboxIcon() };
         _indicator = new Border

@@ -38,6 +38,7 @@ public partial class MainWindow : Window
     internal OverlayNavigator Overlays { get; }
     public bool IsOpen => _motion.IsOpen;
     public ToolBoxConfig Config => _config;
+    string DefaultCategory() => ConfigStore.CategoryForNewEntry(_config.Scripts, UiText.Get("General"));
 
     public MainWindow()
     {
@@ -56,7 +57,7 @@ public partial class MainWindow : Window
         HwndSource.FromHwnd(hwnd)!.AddHook(WndProc);
 
         _settingsView = new SettingsView(() => _config.Settings, Change, OpenJson, () => Overlays.Show(null));
-        _addView = new AddView(PickFiles, PickFolder, AddUrl, () => Overlays.Show(null));
+        _addView = new AddView(PickFiles, PickFolder, AddUrl, () => Overlays.Show(null), DefaultCategory);
 
         Reload();
         StartWatcher();
@@ -97,9 +98,9 @@ public partial class MainWindow : Window
         _hotkeyText = _config.Settings.Hotkey;
 
         var parsed = HotkeyParser.Parse(_hotkeyText);
-        if (parsed is null) { ShowError($"Genvägen '{_hotkeyText}' går inte att tolka."); return; }
+        if (parsed is null) { ShowError(UiText.Format("InvalidHotkey", _hotkeyText)); return; }
         _hotkeyOk = NativeMethods.RegisterHotKey(hwnd, HotkeyId, parsed.Value.Modifiers, parsed.Value.Vk);
-        if (!_hotkeyOk) ShowError($"Genvägen {_hotkeyText} används redan av ett annat program.");
+        if (!_hotkeyOk) ShowError(UiText.Format("OccupiedHotkey", _hotkeyText));
     }
 
     // ---------- konfiguration ----------
@@ -134,7 +135,7 @@ public partial class MainWindow : Window
         try { result = ConfigStore.Load(_configPath); }
         catch (Exception e)   // t.ex. när exempelfilen inte går att skapa första gången
         {
-            result = new LoadResult(new ToolBoxConfig(), "Kunde inte läsa scripts.json: " + e.Message);
+            result = new LoadResult(new ToolBoxConfig(), UiText.Format("ReadError", e.Message));
         }
         if (result.Error is not null)
         {
@@ -162,7 +163,7 @@ public partial class MainWindow : Window
         _settingsView?.Rebuild();
     }
 
-    const string BrokenConfigMessage = "scripts.json har ett fel. Rätta filen först, annars skrivs den över.";
+    static string BrokenConfigMessage => UiText.Get("ConfigBroken");
 
     /// <summary>Sant om det går att spara. Annars visas varför, och anroparen ska avbryta innan något ändras i minnet.</summary>
     bool CanSave()
@@ -211,7 +212,7 @@ public partial class MainWindow : Window
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            ShowError("Kunde inte spara scripts.json: " + e.Message);
+            ShowError(UiText.Format("WriteError", e.Message));
             return false;
         }
     }
@@ -220,6 +221,11 @@ public partial class MainWindow : Window
 
     void ApplyStyle()
     {
+        if (UiText.Apply(_config.Settings.Language))
+        {
+            _addView?.Reset();
+            Refresh();
+        }
         ThemeService.Apply(_config.Settings);
         var k = ThemeService.ScaleFactor(_config.Settings.Scale);
         Root.LayoutTransform = new ScaleTransform(k, k);   // allt, även text, skalas lika mycket
@@ -275,7 +281,7 @@ public partial class MainWindow : Window
         RowList.ItemsSource = _list.Rows;
         var shown = _list.Rows.Count(r => !r.IsHeader);
         EmptyText.Visibility = shown == 0 ? Visibility.Visible : Visibility.Collapsed;
-        CountText.Text = $"{shown} script";
+        CountText.Text = shown == 1 ? UiText.Get("SingleScript") : UiText.Format("ScriptCount", shown);
         SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (IsOpen && !_motion.Closing && _config.Settings.HideScrollbar) _motion.ApplyHeight();
     }
@@ -359,7 +365,7 @@ public partial class MainWindow : Window
 
     void Window_Drop(object sender, DragEventArgs e)
     {
-        if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddPaths(files, "Allmänt");
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddPaths(files, DefaultCategory());
     }
 
     // ---------- inställningar och lägg till ----------
@@ -373,8 +379,8 @@ public partial class MainWindow : Window
         var dlg = new OpenFileDialog
         {
             Multiselect = true,
-            Title = "Välj program, genvägar eller script",
-            Filter = "Program, genvägar och script|*.exe;*.lnk;*.ps1;*.py;*.pyw;*.bat;*.cmd|Alla filer|*.*",
+            Title = UiText.Get("SelectFiles"),
+            Filter = UiText.Get("FileFilter"),
         };
         _dialogOpen = true;   // dialogen tar fokus, och panelen ska inte stängas av det
         try { if (dlg.ShowDialog(this) == true) AddPaths(dlg.FileNames, category); }
@@ -383,7 +389,7 @@ public partial class MainWindow : Window
 
     void PickFolder(string category)
     {
-        using var dlg = new Forms.FolderBrowserDialog { Description = "Välj en mapp att lägga till", UseDescriptionForTitle = true };
+        using var dlg = new Forms.FolderBrowserDialog { Description = UiText.Get("SelectFolder"), UseDescriptionForTitle = true };
         _dialogOpen = true;
         try
         {
@@ -409,7 +415,7 @@ public partial class MainWindow : Window
             Name = EntryName(f),
             Kind = CommandBuilder.GuessKind(f),
             Path = f,
-            Category = string.IsNullOrWhiteSpace(category) ? "Allmänt" : category.Trim(),
+            Category = string.IsNullOrWhiteSpace(category) ? DefaultCategory() : category.Trim(),
         }).ToList());
 
     /// <summary>Mappens eller filens namn. En enhetsrot som "C:\" har inget namn, så då används själva sökvägen.</summary>
@@ -428,7 +434,7 @@ public partial class MainWindow : Window
         _config.Scripts.AddRange(entries);
         if (!Save()) { _config.Scripts.RemoveRange(before, entries.Count); return; }
         BuildCards();
-        _addView?.ShowMessage(entries.Count == 1 ? $"Lade till {entries.First().Name}" : $"Lade till {entries.Count} script");
+        _addView?.ShowMessage(entries.Count == 1 ? UiText.Format("AddedEntry", entries.First().Name) : UiText.Format("AddedCount", entries.Count));
     }
 
     sealed class Win32Owner : Forms.IWin32Window

@@ -14,7 +14,7 @@ internal static class BatchLauncher
     internal static ProcessStartInfo StartInfo(string path, string arguments, string directory, bool hidden, bool elevate)
     {
         if (path.IndexOfAny(['"', '\r', '\n', '\0']) >= 0 || arguments.IndexOfAny(['\r', '\n', '\0']) >= 0)
-            throw new ArgumentException("Bat-sökvägen eller argumenten innehåller ogiltiga tecken.");
+            throw new ArgumentException(UiText.Get("BatchCharacters"));
 
         if (elevate)
         {

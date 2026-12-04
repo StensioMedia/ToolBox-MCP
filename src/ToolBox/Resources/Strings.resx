@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Accent" xml:space="preserve">
+    <value>Accent color</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="AddHelp" xml:space="preserve">
+    <value>Use the button in Settings to edit scripts.json directly. There you can choose an icon, arguments, working directory and window visibility.</value>
+  </data>
+  <data name="AddItem" xml:space="preserve">
+    <value>Add a script, program or link</value>
+  </data>
+  <data name="AddedCount" xml:space="preserve">
+    <value>Added {0} scripts</value>
+  </data>
+  <data name="AddedEntry" xml:space="preserve">
+    <value>Added {0}</value>
+  </data>
+  <data name="AdminHint" xml:space="preserve">
+    <value> as admin</value>
+  </data>
+  <data name="Animations" xml:space="preserve">
+    <value>Animations</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="BatchCharacters" xml:space="preserve">
+    <value>The batch path or arguments contain invalid characters.</value>
+  </data>
+  <data name="Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="CategoryHelp" xml:space="preserve">
+    <value>New scripts go in this group. You can change it later in scripts.json.</value>
+  </data>
+  <data name="ConfigBroken" xml:space="preserve">
+    <value>Fix the error in scripts.json before saving changes.</value>
+  </data>
+  <data name="Coral" xml:space="preserve">
+    <value>Coral</value>
+  </data>
+  <data name="DefaultBlue" xml:space="preserve">
+    <value>Default (blue)</value>
+  </data>
+  <data name="Desktop" xml:space="preserve">
+    <value>Desktop</value>
+  </data>
+  <data name="EditConfig" xml:space="preserve">
+    <value>Edit scripts.json</value>
+  </data>
+  <data name="EmbedButton" xml:space="preserve">
+    <value>Embed the button in the taskbar</value>
+  </data>
+  <data name="EmptyList" xml:space="preserve">
+    <value>No scripts found.
+Drop a file here to add it.</value>
+  </data>
+  <data name="EmptyPath" xml:space="preserve">
+    <value>The path is empty.</value>
+  </data>
+  <data name="English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Examples" xml:space="preserve">
+    <value>Examples</value>
+  </data>
+  <data name="Explorer" xml:space="preserve">
+    <value>File Explorer</value>
+  </data>
+  <data name="Fast" xml:space="preserve">
+    <value>Fast</value>
+  </data>
+  <data name="Favorite" xml:space="preserve">
+    <value>Favorite</value>
+  </data>
+  <data name="Favorites" xml:space="preserve">
+    <value>FAVORITES</value>
+  </data>
+  <data name="FileFilter" xml:space="preserve">
+    <value>Programs, shortcuts and scripts|*.exe;*.lnk;*.ps1;*.py;*.pyw;*.bat;*.cmd|All files|*.*</value>
+  </data>
+  <data name="FileTypes" xml:space="preserve">
+    <value>exe, lnk, ps1, py, bat and more</value>
+  </data>
+  <data name="Folder" xml:space="preserve">
+    <value>Folder…</value>
+  </data>
+  <data name="FolderHelp" xml:space="preserve">
+    <value>Opens in File Explorer</value>
+  </data>
+  <data name="General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Green" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="HelloScript" xml:space="preserve">
+    <value>Hello from ToolBox!</value>
+  </data>
+  <data name="HideScroll" xml:space="preserve">
+    <value>Hide the scrollbar (makes the panel taller)</value>
+  </data>
+  <data name="Hotkey" xml:space="preserve">
+    <value>Shortcut to open the panel</value>
+  </data>
+  <data name="HotkeyPrompt" xml:space="preserve">
+    <value>Press a new shortcut…</value>
+  </data>
+  <data name="HotkeyTip" xml:space="preserve">
+    <value>Click and press a new key combination</value>
+  </data>
+  <data name="InvalidAddress" xml:space="preserve">
+    <value>Enter an http, https or mailto address.</value>
+  </data>
+  <data name="InvalidHotkey" xml:space="preserve">
+    <value>The shortcut '{0}' could not be recognized.</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Links" xml:space="preserve">
+    <value>Links</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="Narrow" xml:space="preserve">
+    <value>Narrow</value>
+  </data>
+  <data name="Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="OccupiedHotkey" xml:space="preserve">
+    <value>Another application already uses the shortcut {0}.</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="OpenConfig" xml:space="preserve">
+    <value>Open scripts.json</value>
+  </data>
+  <data name="PickFile" xml:space="preserve">
+    <value>Program, shortcut or script…</value>
+  </data>
+  <data name="Pink" xml:space="preserve">
+    <value>Pink</value>
+  </data>
+  <data name="Purple" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="Quit" xml:space="preserve">
+    <value>Quit</value>
+  </data>
+  <data name="QuotedPath" xml:space="preserve">
+    <value>The path contains quotation marks: {0}</value>
+  </data>
+  <data name="ReadError" xml:space="preserve">
+    <value>Could not read scripts.json: {0}</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="RunAsAdmin" xml:space="preserve">
+    <value>Run as administrator</value>
+  </data>
+  <data name="RunHint" xml:space="preserve">
+    <value> run    </value>
+  </data>
+  <data name="Running" xml:space="preserve">
+    <value>running</value>
+  </data>
+  <data name="ScriptCount" xml:space="preserve">
+    <value>{0} scripts</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Search or type a command</value>
+  </data>
+  <data name="SelectFiles" xml:space="preserve">
+    <value>Choose programs, shortcuts or scripts</value>
+  </data>
+  <data name="SelectFolder" xml:space="preserve">
+    <value>Choose a folder to add</value>
+  </data>
+  <data name="SelectHint" xml:space="preserve">
+    <value> select    </value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="ShowButton" xml:space="preserve">
+    <value>Show the button by the taskbar</value>
+  </data>
+  <data name="SingleScript" xml:space="preserve">
+    <value>1 script</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Slow" xml:space="preserve">
+    <value>Slow</value>
+  </data>
+  <data name="StartWindows" xml:space="preserve">
+    <value>Start with Windows</value>
+  </data>
+  <data name="StartedUnknown" xml:space="preserve">
+    <value>Started – completion status unavailable</value>
+  </data>
+  <data name="StartupError" xml:space="preserve">
+    <value>ToolBox could not finish starting: {0}</value>
+  </data>
+  <data name="Swedish" xml:space="preserve">
+    <value>Svenska</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="TaskManager" xml:space="preserve">
+    <value>Task Manager</value>
+  </data>
+  <data name="TaskbarTip" xml:space="preserve">
+    <value>ToolBox  (Ctrl+Alt+T)</value>
+  </data>
+  <data name="Terminal" xml:space="preserve">
+    <value>Terminal</value>
+  </data>
+  <data name="Turquoise" xml:space="preserve">
+    <value>Turquoise</value>
+  </data>
+  <data name="WebAddress" xml:space="preserve">
+    <value>Web address</value>
+  </data>
+  <data name="Wide" xml:space="preserve">
+    <value>Wide</value>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Panel width</value>
+  </data>
+  <data name="WindowsAccent" xml:space="preserve">
+    <value>Windows accent color</value>
+  </data>
+  <data name="WriteError" xml:space="preserve">
+    <value>Could not save scripts.json: {0}</value>
+  </data>
+  <data name="Yellow" xml:space="preserve">
+    <value>Yellow</value>
+  </data>
+</root>

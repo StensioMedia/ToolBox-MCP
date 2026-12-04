@@ -9,6 +9,21 @@ public static class ConfigStore
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ToolBox", "scripts.json");
 
+    internal static string CategoryForNewEntry(IEnumerable<ScriptEntry> entries, string preferred)
+    {
+        // Keep a catalog's existing default group when the display language changes.
+        var english = UiText.Resources.GetString("General", System.Globalization.CultureInfo.InvariantCulture);
+        var swedish = UiText.Resources.GetString("General", System.Globalization.CultureInfo.GetCultureInfo("sv"));
+        string? existing = null;
+        foreach (var entry in entries)
+        {
+            if (string.Equals(entry.Category, preferred, StringComparison.OrdinalIgnoreCase)) return entry.Category;
+            if (string.Equals(entry.Category, english, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(entry.Category, swedish, StringComparison.OrdinalIgnoreCase)) existing ??= entry.Category;
+        }
+        return existing ?? preferred;
+    }
+
     public static LoadResult Load(string path)
     {
         try
@@ -27,7 +42,7 @@ public static class ConfigStore
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return new(new ToolBoxConfig(), "Kunde inte läsa scripts.json: " + e.Message);
+            return new(new ToolBoxConfig(), UiText.Format("ReadError", e.Message));
         }
     }
 
@@ -74,12 +89,12 @@ public static class ConfigStore
     {
         Scripts =
         {
-            new() { Name = "Terminal", Icon = "terminal", Category = "System", Kind = ScriptKind.Program, Path = "wt.exe", Favorite = true },
-            new() { Name = "Utforskaren", Icon = "folder", Category = "System", Kind = ScriptKind.Folder, Path = "%USERPROFILE%", Favorite = true },
-            new() { Name = "Aktivitetshanteraren", Icon = "chart", Category = "System", Kind = ScriptKind.Program, Path = "taskmgr.exe" },
-            new() { Name = "Skrivbordet", Icon = "monitor", Category = "System", Kind = ScriptKind.Folder, Path = "%USERPROFILE%\\Desktop" },
-            new() { Name = "GitHub", Icon = "link", Category = "Länkar", Kind = ScriptKind.Url, Path = "https://github.com/StensioMedia/ToolBox-MCP" },
-            new() { Name = "Hello (PowerShell)", Icon = "zap", Category = "Exempel", Kind = ScriptKind.PowerShell, Path = SampleScriptPath(configDir) },
+            new() { Name = UiText.Get("Terminal"), Icon = "terminal", Category = UiText.Get("System"), Kind = ScriptKind.Program, Path = "wt.exe", Favorite = true },
+            new() { Name = UiText.Get("Explorer"), Icon = "folder", Category = UiText.Get("System"), Kind = ScriptKind.Folder, Path = "%USERPROFILE%", Favorite = true },
+            new() { Name = UiText.Get("TaskManager"), Icon = "chart", Category = UiText.Get("System"), Kind = ScriptKind.Program, Path = "taskmgr.exe" },
+            new() { Name = UiText.Get("Desktop"), Icon = "monitor", Category = UiText.Get("System"), Kind = ScriptKind.Folder, Path = "%USERPROFILE%\\Desktop" },
+            new() { Name = "GitHub", Icon = "link", Category = UiText.Get("Links"), Kind = ScriptKind.Url, Path = "https://github.com/StensioMedia/ToolBox-MCP" },
+            new() { Name = "Hello (PowerShell)", Icon = "zap", Category = UiText.Get("Examples"), Kind = ScriptKind.PowerShell, Path = SampleScriptPath(configDir) },
         },
     };
 
@@ -90,6 +105,6 @@ public static class ConfigStore
         var file = SampleScriptPath(configDir);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         if (!File.Exists(file))
-            File.WriteAllText(file, "Write-Host 'Hej från ToolBox!'\nStart-Sleep -Seconds 2\n");
+            File.WriteAllText(file, $"Write-Host '{UiText.Get("HelloScript")}'\nStart-Sleep -Seconds 2\n");
     }
 }
