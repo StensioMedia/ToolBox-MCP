@@ -4,6 +4,8 @@
 
 ToolBox is a Windows panel for finding and opening your scripts, folders, links and applications. Press `Ctrl+Alt+T`, use the taskbar button or click the notification area icon to open it. The panel and the bundled MCP server share the catalog at `%APPDATA%\ToolBox\scripts.json`.
 
+See the [1.3.0 changelog](CHANGELOG.md) for the taskbar recovery option, batch argument handling, URL validation and launch-status changes.
+
 ## Installation
 
 Download the Windows x64 installer from [Releases](https://github.com/StensioMedia/ToolBox-MCP/releases). It includes .NET, the desktop app and the MCP server. Start ToolBox once to create the sample catalog.

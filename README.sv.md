@@ -4,6 +4,8 @@
 
 ToolBox är en Windows-panel för att hitta och starta egna skript, mappar, länkar och program. Öppna den med `Ctrl+Alt+T`, knappen vid aktivitetsfältet eller ikonen i meddelandefältet. Panelen och den medföljande MCP-servern använder samma katalog i `%APPDATA%\ToolBox\scripts.json`.
 
+I [ändringsloggen för 1.3.0](CHANGELOG.md) finns mer om aktivitetsfältets återhämtning, argument till bat-filer, validering av webbadresser och körstatus.
+
 ## Installation
 
 Hämta Windows x64-installern från [Releases](https://github.com/StensioMedia/ToolBox-MCP/releases). Den innehåller .NET, desktopappen och MCP-servern. Starta ToolBox en gång för att skapa exempelkatalogen.
