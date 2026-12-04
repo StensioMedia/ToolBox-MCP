@@ -32,8 +32,16 @@ public sealed class LauncherButton : Window
 
     public event Action? Clicked;
 
-    public LauncherButton()
+    readonly Func<IntPtr> _findTaskbar;
+    bool _probing;
+    int _misses;
+    int _generation;
+    bool _embedRequested;
+    public LauncherButton() : this(NativeMethods.Taskbar) { }
+
+    internal LauncherButton(Func<IntPtr> findTaskbar)
     {
+        _findTaskbar = findTaskbar;
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
@@ -78,7 +86,6 @@ public sealed class LauncherButton : Window
             NativeMethods.MakeNonActivating(hwnd);
             HwndSource.FromHwnd(hwnd)?.AddHook(NoActivateOnClick);
             HwndSource.FromHwnd(hwnd)?.AddHook(PlaceAfterDpiChange);
-            Embedded = NativeMethods.EmbedInTaskbar(hwnd);   // experiment: barnfönster i aktivitetsfältet
         };
     }
 
@@ -207,7 +214,7 @@ public sealed class LauncherButton : Window
     IntPtr PlaceAfterDpiChange(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg == WM_DPICHANGED_AFTERPARENT && Embedded)
-            Dispatcher.BeginInvoke(() => { try { Place(); } catch (Exception ex) { App.Log(ex); } });
+            Dispatcher.BeginInvoke(() => { try { Place(); } catch (Exception ex) { _ = Task.Run(() => App.Log(ex)); } });
         return IntPtr.Zero;
     }
 
@@ -236,7 +243,7 @@ public sealed class LauncherButton : Window
     }
 
     /// <summary>Lägger knappen direkt till vänster om systemfältet och fönster dockade intill det, eller på den sparade platsen.</summary>
-    public void Place()
+    public void Place(bool forceNativePosition = false)
     {
         if (Dragging) return;
 
@@ -276,6 +283,9 @@ public sealed class LauncherButton : Window
 
         Left = x / dpi.DpiScaleX;
         Top = y / dpi.DpiScaleY;
+        // SetParent changes coordinate spaces even when the cached WPF properties have the same values.
+        if (forceNativePosition)
+            NativeMethods.MoveTo(new WindowInteropHelper(this).Handle, (int)Math.Round(x), (int)Math.Round(y));
     }
 
     // Händelsedriven: lyfts direkt när z-ordningen ändras (aktivitetsfältet lyfter sig själv när man klickar),
@@ -297,22 +307,74 @@ public sealed class LauncherButton : Window
 
     public void StopKeepOnTop()
     {
+        _generation++;
         _keepTimer.Stop();
         if (_hooks is null) return;
         NativeMethods.Unhook(_hooks);
         _hooks = null;
     }
 
-    void OnKeepTick(object? s, EventArgs e)
+    public void RequestEmbedding(bool enabled)
+    {
+        if (_embedRequested == enabled) return;
+        _generation++;
+        _misses = 0;
+        _embedRequested = enabled;
+        if (!enabled && Embedded)
+            Detach(new WindowInteropHelper(this).Handle);
+    }
+
+    void Detach(IntPtr hwnd)
+    {
+        if (!NativeMethods.DetachFromTaskbar(hwnd)) return;
+        Embedded = false;
+        Place(forceNativePosition: true);
+    }
+
+    internal async Task<bool> UpdateEmbeddingAsync()
+    {
+        if (_probing) return false;
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return false;
+        if (!_embedRequested)
+        {
+            if (Embedded) Detach(hwnd);
+            return !Embedded;
+        }
+
+        _probing = true;
+        var generation = _generation;
+        try
+        {
+            var taskbar = _findTaskbar();
+            var alive = await Task.Run(() => NativeMethods.Responds(taskbar));
+            if (generation != _generation || hwnd != new WindowInteropHelper(this).Handle) return false;
+            if (alive)
+            {
+                _misses = 0;
+                if (!Embedded && taskbar == _findTaskbar())
+                    Embedded = NativeMethods.EmbedInTaskbar(hwnd, taskbar);
+                return true;
+            }
+
+            _misses = Math.Min(2, _misses + 1);
+            if (_misses == 2 && Embedded) Detach(hwnd);
+            return !Embedded;
+        }
+        finally { _probing = false; }
+    }
+
+    async void OnKeepTick(object? s, EventArgs e)
     {
         // Ett undantag i en DispatcherTimer stoppar timern för gott, och då placeras knappen aldrig om igen.
         try
         {
+            if (!await UpdateEmbeddingAsync() || !_keepTimer.IsEnabled) return;
             // Systemfältet blir bredare när ikoner tillkommer, och dockade fönster kommer och går, så standardplatsen följer med.
             if (CustomPos is null || Embedded) Place();
             BringToFront();
         }
-        catch (Exception ex) { App.Log(ex); }
+        catch (Exception ex) { _ = Task.Run(() => App.Log(ex)); }
     }
 
     /// <summary>
@@ -322,7 +384,7 @@ public sealed class LauncherButton : Window
     public void BringToFront()
     {
         var hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd == IntPtr.Zero || !IsVisible || Dragging) return;
+        if (hwnd == IntPtr.Zero || !IsVisible || Dragging || Embedded && (_probing || _misses > 0)) return;
         if (Embedded)
         {
             if (_limiter.TryAcquire(Environment.TickCount64)) NativeMethods.RaiseChildIfCovered(hwnd);
