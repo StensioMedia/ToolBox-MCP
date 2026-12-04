@@ -37,7 +37,7 @@ public class CommandBuilderTests
     {
         var s = CommandBuilder.Build(Entry(ScriptKind.Batch, @"C:\t.bat", "hej"));
         Assert.Equal("cmd.exe", s.FileName);
-        Assert.Equal("/c \"\"C:\\t.bat\" hej\"", s.Arguments);
+        Assert.Equal("hej", s.StartInfo().Environment["TOOLBOX_BATCH_ARGS"]);
     }
 
     [Fact]
@@ -75,7 +75,6 @@ public class CommandBuilderTests
     [Theory]
     [InlineData(ScriptKind.PowerShell, "-NoProfile -ExecutionPolicy Bypass -File \"C:\\a b\\t\"")]
     [InlineData(ScriptKind.Python, "\"C:\\a b\\t\"")]
-    [InlineData(ScriptKind.Batch, "/c \"\"C:\\a b\\t\"\"")]
     [InlineData(ScriptKind.Folder, "\"C:\\a b\\t\"")]
     public void Already_quoted_paths_are_quoted_exactly_once(ScriptKind kind, string expected) =>
         Assert.Equal(expected, CommandBuilder.Build(Entry(kind, "\"C:\\a b\\t\"")).Arguments);
@@ -94,13 +93,13 @@ public class CommandBuilderTests
     [InlineData("<in >out", "^<in ^>out")]
     [InlineData("(x)", "^(x^)")]
     [InlineData("a^b", "a^^b")]
-    [InlineData("%USERNAME%", "%^USERNAME%")]
+    [InlineData("%USERNAME%", "%USERNAME%")]
     [InlineData("100%", "100%")]
     [InlineData("\"a & b\" & c", "\"a & b\" ^& c")]
     public void Batch_arguments_are_escaped_for_cmd(string args, string escaped)
     {
         var s = CommandBuilder.Build(Entry(ScriptKind.Batch, @"C:\t.bat", args));
-        Assert.Equal("/c \"\"C:\\t.bat\" " + escaped + "\"", s.Arguments);
+        Assert.Equal(escaped, s.StartInfo().Environment["TOOLBOX_BATCH_ARGS"]);
     }
 
     [Theory]
@@ -109,6 +108,7 @@ public class CommandBuilderTests
     [InlineData("%USERNAME%")]
     [InlineData("a|b")]
     [InlineData("100%")]
+    [InlineData("")]
     [InlineData("(x) <y> ^z")]
     // Citerade argument lämnas orörda och fungerar i cmd, men den här bat-filens set "ALL=%*" klarar inte
     // citattecken i %*, så de prövas bara i Batch_arguments_are_escaped_for_cmd.
@@ -119,15 +119,12 @@ public class CommandBuilderTests
         try
         {
             var bat = Path.Combine(dir, "echo args.bat");
-            File.WriteAllText(bat, "@setlocal enabledelayedexpansion\r\n@set \"ALL=%*\"\r\n@(echo !ALL!)>\"%~dp0out.txt\"\r\n");
+            File.WriteAllText(bat, "@setlocal enabledelayedexpansion\r\n@set \"ALL=%*\"\r\n@(echo(!ALL!)>\"%~dp0out.txt\"\r\n");
             var spec = CommandBuilder.Build(Entry(ScriptKind.Batch, bat, args));
 
-            var psi = new System.Diagnostics.ProcessStartInfo(spec.FileName, spec.Arguments)
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                WorkingDirectory = dir,
-            };
+            var psi = spec.StartInfo();
+            psi.CreateNoWindow = true;
+            psi.WorkingDirectory = dir;
             using (var p = System.Diagnostics.Process.Start(psi)!)
                 Assert.True(p.WaitForExit(10_000), "cmd.exe blev inte klar");
 
@@ -138,6 +135,58 @@ public class CommandBuilderTests
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void Batch_receives_a_quoted_percent_expression_literally()
+    {
+        var dir = Directory.CreateTempSubdirectory("toolbox-args-");
+        try
+        {
+            var batch = Path.Combine(dir.FullName, "record.cmd");
+            File.WriteAllText(batch, "@setlocal DisableDelayedExpansion\r\n@set \"VALUE=%~1\"\r\n@setlocal EnableDelayedExpansion\r\n@echo(!VALUE!>out.txt\r\n");
+            var spec = CommandBuilder.Build(Entry(ScriptKind.Batch, batch, "\"%TOOLBOX_LITERAL_TEST%\""));
+            var start = spec.StartInfo();
+            start.CreateNoWindow = true;
+            start.WorkingDirectory = dir.FullName;
+            start.Environment["TOOLBOX_LITERAL_TEST"] = "expanded";
+            using var process = System.Diagnostics.Process.Start(start)!;
+            Assert.True(process.WaitForExit(10000));
+            Assert.Equal("%TOOLBOX_LITERAL_TEST%", File.ReadAllText(Path.Combine(dir.FullName, "out.txt")).TrimEnd('\r', '\n'));
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Elevated_batch_uses_the_same_literal_argument_path(bool configured, bool force)
+    {
+        var dir = Directory.CreateTempSubdirectory("toolbox-admin-args-");
+        try
+        {
+            var batch = Path.Combine(dir.FullName, "record.cmd");
+            File.WriteAllText(batch, "@setlocal DisableDelayedExpansion\r\n@set \"VALUE=%~1\"\r\n@setlocal EnableDelayedExpansion\r\n@echo(!VALUE!>out.txt\r\n@exit /b 17\r\n");
+            var entry = Entry(ScriptKind.Batch, batch, "\"%USERNAME%\"");
+            entry.WorkingDirectory = dir.FullName;
+            entry.RunAsAdmin = configured;
+            entry.Window = WindowMode.Hidden;
+            var helper = CommandBuilder.Build(entry).StartInfo(force);
+            Assert.True(helper.UseShellExecute);
+            Assert.Equal("runas", helper.Verb);
+            // Exercise the post-consent entry point without showing a UAC prompt in CI.
+            var hosted = Path.GetFileName(helper.FileName).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase);
+            if (hosted) Assert.Equal(typeof(App).Assembly.Location, helper.ArgumentList[0]);
+            var arguments = helper.ArgumentList.Skip(hosted ? 1 : 0).ToArray();
+            Assert.Equal(BatchLauncher.Switch, arguments[0]);
+            Assert.Equal(17, BatchLauncher.Run(arguments));
+            Assert.Equal("%USERNAME%", File.ReadAllText(Path.Combine(dir.FullName, "out.txt")).Trim());
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Fact]
+    public void Elevated_entry_point_rejects_non_batch_targets() =>
+        Assert.Equal(1, BatchLauncher.Run([BatchLauncher.Switch, "example.exe", "", "", "normal"]));
 
     [Fact]
     public void Admin_flag_is_carried()

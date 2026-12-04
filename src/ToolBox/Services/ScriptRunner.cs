@@ -17,18 +17,10 @@ public static class ScriptRunner
         try { spec = CommandBuilder.Build(card.Entry); }
         catch { Fail(card); return; }
 
-        var psi = new ProcessStartInfo(spec.FileName, spec.Arguments)
-        {
-            UseShellExecute = true,
-            WindowStyle = spec.Hidden ? ProcessWindowStyle.Hidden : ProcessWindowStyle.Normal,
-        };
-        if (spec.WorkingDirectory.Length > 0) psi.WorkingDirectory = spec.WorkingDirectory;
-        if (spec.Admin || forceAdmin) psi.Verb = "runas";
-
         try
         {
             card.State = RunState.Running;
-            var proc = Process.Start(psi);
+            var proc = Process.Start(spec.StartInfo(forceAdmin));
             if (proc is null) { Finish(card, RunState.Done); return; }
 
             proc.Exited += (_, _) =>
@@ -42,6 +34,7 @@ public static class ScriptRunner
         }
         catch (Win32Exception) { Fail(card); }      // t.ex. saknad fil eller avbruten UAC
         catch (InvalidOperationException) { Fail(card); }
+        catch (ArgumentException) { Fail(card); }
     }
 
     static void Fail(CardVm card) => Finish(card, RunState.Failed);
