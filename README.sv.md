@@ -10,7 +10,7 @@ Hämta Windows x64-installern från [Releases](https://github.com/StensioMedia/T
 
 URL-poster öppnar adresser med `http`, `https` eller `mailto`. Skriv exempelvis `example.org` i fältet Webbadress för att använda HTTPS.
 
-I Inställningar under Språk kan du välja Automatiskt, Svenska eller English. Automatiskt följer Windows visningsspråk och använder engelska för andra språk än svenska.
+I Inställningar under Språk kan du välja Automatiskt, Svenska eller English. Automatiskt följer Windows visningsspråk och använder engelska för andra språk än svenska. En befintlig katalog utan språkval använder Automatiskt efter uppgradering och behåller posternas namn och kategorier.
 
 ## Anslut en MCP-klient
 
