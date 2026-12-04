@@ -19,9 +19,6 @@ namespace ToolBox.Views;
 public partial class MainWindow : Window
 {
     const int HotkeyId = 0x7B01;
-    const double PanelGap = 12, MaxPanelHeight = 740;
-    const int SlideMs = 230;
-
     readonly string _configPath = ConfigStore.DefaultPath;
     readonly DispatcherTimer _reloadTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     FileSystemWatcher? _watcher;
@@ -29,24 +26,23 @@ public partial class MainWindow : Window
     SettingsView? _settingsView;
     AddView? _addView;
     ToolBoxConfig _config = new();
-    List<CardVm> _cards = new();
-    List<RowVm> _rows = new();
-    int _selected = -1;
+    readonly ListBuilder _list = new();
     string? _hotkeyText;
-    bool _hotkeyOk, _closing, _overlay, _dialogOpen;
+    bool _hotkeyOk, _dialogOpen;
     /// <summary>Senaste inläsningen misslyckades. Då sparas ingenting, så att användarens fil inte skrivs över med en äldre eller tom lista.</summary>
     bool _configBroken;
     bool _loadedOnce;
-    double _targetLeft, _slide;
-    System.Drawing.Rectangle _workArea;
-    double _panelScale = 1.0;   // skalningen för skärmen panelen öppnats på (1.0 = 100 %)
     DateTime _ignoreWatcherUntil;
 
-    public bool IsOpen { get; private set; }
+    readonly PanelAnimator _motion;
+    internal OverlayNavigator Overlays { get; }
+    public bool IsOpen => _motion.IsOpen;
     public ToolBoxConfig Config => _config;
 
     public MainWindow()
     {
+        _motion = new PanelAnimator(this);
+        Overlays = new OverlayNavigator(this);
         InitializeComponent();
         _reloadTimer.Tick += (_, _) => { _reloadTimer.Stop(); Reload(); };
     }
@@ -59,8 +55,8 @@ public partial class MainWindow : Window
         var hwnd = new WindowInteropHelper(this).EnsureHandle();
         HwndSource.FromHwnd(hwnd)!.AddHook(WndProc);
 
-        _settingsView = new SettingsView(() => _config.Settings, Change, OpenJson, () => ShowOverlay(null));
-        _addView = new AddView(PickFiles, PickFolder, AddUrl, () => ShowOverlay(null));
+        _settingsView = new SettingsView(() => _config.Settings, Change, OpenJson, () => Overlays.Show(null));
+        _addView = new AddView(PickFiles, PickFolder, AddUrl, () => Overlays.Show(null));
 
         Reload();
         StartWatcher();
@@ -222,10 +218,6 @@ public partial class MainWindow : Window
 
     // ---------- utseende ----------
 
-    double AnimFactor => _config.Settings.Animation switch { "Off" => 0, "Fast" => 0.6, "Slow" => 1.7, _ => 1 };
-
-    TimeSpan Dur(double ms) => TimeSpan.FromMilliseconds(ms * AnimFactor);
-
     void ApplyStyle()
     {
         ThemeService.Apply(_config.Settings);
@@ -237,12 +229,7 @@ public partial class MainWindow : Window
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd != IntPtr.Zero) NativeMethods.RoundCorners(hwnd);
 
-        if (IsOpen && !_closing)
-        {
-            Position();
-            BeginAnimation(LeftProperty, null);
-            Left = _targetLeft;
-        }
+        _motion.RepositionIfOpen();
         ApplyButton();
     }
 
@@ -265,7 +252,7 @@ public partial class MainWindow : Window
             }
             var st = _config.Settings;
             _button.Show(st.EmbedButton, st.ButtonX >= 0 && st.ButtonY >= 0 ? (st.ButtonX, st.ButtonY) : null,
-                st.ButtonOffsetRight >= 0 ? st.ButtonOffsetRight : null, IsOpen && !_closing);
+                st.ButtonOffsetRight >= 0 ? st.ButtonOffsetRight : null, IsOpen && !_motion.Closing);
         }
         else
         {
@@ -278,71 +265,53 @@ public partial class MainWindow : Window
 
     void BuildCards()
     {
-        // De nya korten tar över status från de gamla, så att "kör" slutar när processen som startades från det gamla kortet avslutas.
-        // Dubletter (samma namn och sökväg) får inte krascha: första träffen vinner.
-        var previous = new Dictionary<(string Name, string Path), CardVm>(_cards.Count);
-        foreach (var c in _cards) previous.TryAdd((c.Entry.Name, c.Entry.Path), c);
-        _cards = _config.Scripts.Select(s =>
-        {
-            var vm = new CardVm(s, IconService.Resolve(s));
-            if (previous.Remove((s.Name, s.Path), out var old)) vm.AdoptStateFrom(old);
-            return vm;
-        }).ToList();
+        _list.RebuildCards(_config.Scripts);
         Refresh();
     }
 
-    void Refresh()
+    internal void Refresh()
     {
-        var keep = _selected >= 0 && _selected < _rows.Count ? _rows[_selected].Card?.Entry : null;
-        _rows = ListBuilder.Build(_cards, SearchBox.Text);
-
-        _selected = -1;
-        var wanted = keep is null ? -1 : _rows.FindIndex(r => r.Card?.Entry == keep);
-        Select(wanted >= 0 ? wanted : ListBuilder.FirstItem(_rows), scroll: false);
-
-        RowList.ItemsSource = _rows;
-        var shown = _rows.Count(r => !r.IsHeader);
+        _list.Filter(SearchBox.Text);
+        RowList.ItemsSource = _list.Rows;
+        var shown = _list.Rows.Count(r => !r.IsHeader);
         EmptyText.Visibility = shown == 0 ? Visibility.Visible : Visibility.Collapsed;
         CountText.Text = $"{shown} script";
         SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (IsOpen && !_closing && _config.Settings.HideScrollbar) ApplyHeight();
+        if (IsOpen && !_motion.Closing && _config.Settings.HideScrollbar) _motion.ApplyHeight();
     }
 
     void Select(int index, bool scroll)
     {
-        if (_selected >= 0 && _selected < _rows.Count) _rows[_selected].IsSelected = false;
-        _selected = index;
-        if (index < 0 || index >= _rows.Count) { _selected = -1; return; }
-        _rows[index].IsSelected = true;
+        _list.Select(index);
+        if (_list.SelectedIndex < 0) return;
         if (scroll && RowList.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement fe) fe.BringIntoView();
     }
 
-    CardVm? SelectedCard => _selected >= 0 && _selected < _rows.Count ? _rows[_selected].Card : null;
 
     void Search_TextChanged(object sender, TextChangedEventArgs e) => Refresh();
 
     void Row_Loaded(object sender, RoutedEventArgs e)
     {
         var fe = (FrameworkElement)sender;
-        var f = AnimFactor;
+        var f = _motion.AnimFactor;
         if (f == 0 || fe.DataContext is not RowVm row)
         {
             fe.Opacity = 1;
             return;
         }
 
-        var index = Math.Min(Math.Max(_rows.IndexOf(row), 0), 14);
+        var index = Math.Min(Math.Max(_list.Rows.IndexOf(row), 0), 14);
         var delay = TimeSpan.FromMilliseconds((index * 22 + 40) * f);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
 
         fe.Opacity = 0;
-        fe.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Dur(240)) { BeginTime = delay });
+        fe.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, _motion.Dur(240)) { BeginTime = delay });
 
         // Mallens egen transform är fryst, så varje rad får en ny.
         var shift = new TranslateTransform(-14, 0);
         fe.RenderTransform = shift;
         shift.BeginAnimation(TranslateTransform.XProperty,
-            new DoubleAnimation(-14, 0, Dur(260)) { BeginTime = delay, EasingFunction = ease });
+            new DoubleAnimation(-14, 0, _motion.Dur(260)) { BeginTime = delay, EasingFunction = ease });
     }
 
     void Row_Click(object sender, RoutedEventArgs e)
@@ -353,8 +322,8 @@ public partial class MainWindow : Window
     void Row_MouseMove(object sender, MouseEventArgs e)
     {
         if (((FrameworkElement)sender).DataContext is not RowVm row) return;
-        var i = _rows.IndexOf(row);
-        if (i != _selected) Select(i, scroll: false);
+        var i = _list.Rows.IndexOf(row);
+        if (i != _list.SelectedIndex) Select(i, scroll: false);
     }
 
     static CardVm? CardOfMenu(object sender) =>
@@ -395,27 +364,9 @@ public partial class MainWindow : Window
 
     // ---------- inställningar och lägg till ----------
 
-    void Settings_Click(object sender, RoutedEventArgs e) => ToggleOverlay(_settingsView, () => _settingsView?.Rebuild());
+    void Settings_Click(object sender, RoutedEventArgs e) => Overlays.Toggle(_settingsView, () => _settingsView?.Rebuild());
 
-    void Add_Click(object sender, RoutedEventArgs e) => ToggleOverlay(_addView, () => _addView?.Reset());
-
-    void ToggleOverlay(UIElement? view, Action prepare)
-    {
-        if (_overlay && ReferenceEquals(SettingsHost.Content, view)) { ShowOverlay(null); return; }
-        prepare();
-        ShowOverlay(view);
-    }
-
-    /// <summary>Visar inställningar eller Lägg till i stället för sök och lista. Null går tillbaka till listan.</summary>
-    void ShowOverlay(UIElement? view)
-    {
-        _overlay = view is not null;
-        SearchBar.Visibility = ListScroll.Visibility = _overlay ? Visibility.Collapsed : Visibility.Visible;
-        SettingsHost.Visibility = _overlay ? Visibility.Visible : Visibility.Collapsed;
-        SettingsHost.Content = view;
-        if (IsOpen && !_closing) ApplyHeight();
-        if (!_overlay) SearchBox.Focus();
-    }
+    void Add_Click(object sender, RoutedEventArgs e) => Overlays.Toggle(_addView, () => _addView?.Reset());
 
     void PickFiles(string category)
     {
@@ -510,21 +461,21 @@ public partial class MainWindow : Window
         switch (e.Key)
         {
             case Key.Escape:
-                if (_overlay) ShowOverlay(null);
+                if (Overlays.IsOpen) Overlays.Show(null);
                 else if (SearchBox.Text.Length > 0) SearchBox.Clear();
                 else CloseAnimated();
                 e.Handled = true;
                 break;
-            case Key.Down when !_overlay:
-                Select(ListBuilder.Move(_rows, _selected, +1), scroll: true);
+            case Key.Down when !Overlays.IsOpen:
+                Select(ListBuilder.Move(_list.Rows, _list.SelectedIndex, +1), scroll: true);
                 e.Handled = true;
                 break;
-            case Key.Up when !_overlay:
-                Select(ListBuilder.Move(_rows, _selected, -1), scroll: true);
+            case Key.Up when !Overlays.IsOpen:
+                Select(ListBuilder.Move(_list.Rows, _list.SelectedIndex, -1), scroll: true);
                 e.Handled = true;
                 break;
-            case Key.Enter when !_overlay:
-                if (SelectedCard is { } card) ScriptRunner.Run(card, forceAdmin: Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
+            case Key.Enter when !Overlays.IsOpen:
+                if (_list.SelectedCard is { } card) ScriptRunner.Run(card, forceAdmin: Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
                 e.Handled = true;
                 break;
         }
@@ -534,136 +485,22 @@ public partial class MainWindow : Window
 
     public void Toggle()
     {
-        if (IsOpen && !_closing) { CloseAnimated(); return; }
+        if (IsOpen && !_motion.Closing) { CloseAnimated(); return; }
         OpenTiming.Begin(OpenTiming.SinceCurrentMessage());   // anropas från klicket eller snabbtangenten
         OpenAnimated();
     }
 
-    /// <summary>Fast höjd, eller med dold rullist så hög som listan kräver (högst skärmens höjd). Nederkanten ligger kvar.</summary>
-    void ApplyHeight()
+    public void OpenAnimated() => _motion.OpenAnimated();
+    public void CloseAnimated() => _motion.CloseAnimated();
+    internal void SetButtonActive(bool active) => _button?.SetActive(active);
+    internal void ResizeIfOpen()
     {
-        var k = ThemeService.ScaleFactor(_config.Settings.Scale);
-        var h = MaxPanelHeight * k;
-        if (_config.Settings.HideScrollbar && !_overlay)
-        {
-            Root.Measure(new Size(Width, double.PositiveInfinity));
-            h = Math.Max(Root.DesiredSize.Height, 220 * k);
-        }
-        var wa = new PxRect(_workArea.Left, _workArea.Top, _workArea.Right, _workArea.Bottom);
-        var place = PanelPlacement.Compute(wa, _panelScale, h, PanelGap);
-        Height = place.Height;
-        Top = place.Top;
-    }
-
-    void Position()
-    {
-        NativeMethods.GetCursorPos(out var pt);
-        var screen = Forms.Screen.FromPoint(new System.Drawing.Point(pt.X, pt.Y));
-        var wa = _workArea = screen.WorkingArea;
-
-        // Räkna med skalningen för skärmen panelen öppnas på, inte den den låg på senast. Har skärmarna olika skalning
-        // flyttas den dolda panelen dit först, så att Windows och WPF byter skalning innan läget räknas ut och
-        // panelen visas – inte mitt i glidningen.
-        _panelScale = NativeMethods.ScaleAt(wa.Left + wa.Width / 2, wa.Top + wa.Height / 2);
-
-        // Glidningen när panelen stängdes håller kvar Left på förra skärmen. Så länge den gör det skriver WPF tillbaka
-        // det läget vid varje ändring, och panelen hoppar tillbaka dit och får den skärmens skalning igen.
-        BeginAnimation(LeftProperty, null);
-        if (Math.Abs(VisualTreeHelper.GetDpi(this).DpiScaleX - _panelScale) > 0.01)
-        {
-            int mx = wa.Left + wa.Width / 4, my = wa.Top + wa.Height / 4;
-            NativeMethods.MoveTo(new WindowInteropHelper(this).EnsureHandle(), mx, my);
-            // WPF uppdaterar inte heller Left och Top efter flytten, och skulle annars skriva tillbaka sina gamla värden.
-            Left = mx / _panelScale;
-            Top = my / _panelScale;
-        }
-
-        ApplyHeight();
-        _targetLeft = PanelPlacement.Compute(new PxRect(wa.Left, wa.Top, wa.Right, wa.Bottom), _panelScale, Height, PanelGap).Left;
-
-        // Finns en skärm till vänster skulle panelen synas där under glidningen, så då glider den kort.
-        var hasLeftNeighbour = Forms.Screen.AllScreens.Any(s => s != screen && s.Bounds.Right == screen.Bounds.Left);
-        _slide = hasLeftNeighbour ? 36 : Width + PanelGap;
-    }
-
-    public void OpenAnimated()
-    {
-        if (IsOpen && !_closing) return;
-        if (!OpenTiming.Running) OpenTiming.Begin(-1);
-        IsOpen = true;
-        _closing = false;
-        _button?.SetActive(true);
-
-        if (_overlay) ShowOverlay(null);
-        Position();
-        OpenTiming.Mark("läge");
-        SearchBox.Clear();
-        Refresh();   // bygger om raderna så att de tonar in igen
-        OpenTiming.Mark("lista");
-
-        BeginAnimation(LeftProperty, null);
-        Root.BeginAnimation(OpacityProperty, null);
-        Left = _targetLeft - _slide;
-        Root.Opacity = AnimFactor == 0 ? 1 : 0;
-        Show();
-        OpenTiming.Mark("visa");
-        var hwnd = new WindowInteropHelper(this).Handle;
-        NativeMethods.RoundCorners(hwnd);
-
-        if (AnimFactor == 0)
-        {
-            Left = _targetLeft;
-        }
-        else
-        {
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            BeginAnimation(LeftProperty, new DoubleAnimation(_targetLeft - _slide, _targetLeft, Dur(SlideMs)) { EasingFunction = ease });
-            Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Dur(150)));
-        }
-
-        Activate();
-        NativeMethods.ForceForeground(hwnd);
-        SearchBox.Focus();
-        Keyboard.Focus(SearchBox);
-        OpenTiming.Mark("fokus");
-
-        // Mätningen slutar när den andra bildrutan efter visningen ritas, då syns panelen på skärmen.
-        var frames = 0;
-        void OnFrame(object? s, EventArgs e)
-        {
-            if (++frames == 1) { OpenTiming.Mark("bild1"); return; }
-            CompositionTarget.Rendering -= OnFrame;
-            OpenTiming.End();
-        }
-        CompositionTarget.Rendering += OnFrame;
-    }
-
-    public void CloseAnimated()
-    {
-        if (!IsOpen || _closing) return;
-        _closing = true;
-        _button?.SetActive(false);
-
-        void Finish()
-        {
-            if (!_closing) return;   // öppnades igen under tiden
-            Hide();
-            IsOpen = false;
-            _closing = false;
-        }
-
-        if (AnimFactor == 0) { Finish(); return; }
-
-        var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
-        var slide = new DoubleAnimation(Left, _targetLeft - _slide, Dur(170)) { EasingFunction = ease };
-        slide.Completed += (_, _) => Finish();
-        BeginAnimation(LeftProperty, slide);
-        Root.BeginAnimation(OpacityProperty, new DoubleAnimation(Root.Opacity, 0, Dur(150)));
+        if (IsOpen && !_motion.Closing) _motion.ApplyHeight();
     }
 
     void Window_Deactivated(object sender, EventArgs e)
     {
-        if (IsOpen && !_closing && !_dialogOpen) CloseAnimated();
+        if (IsOpen && !_motion.Closing && !_dialogOpen) CloseAnimated();
     }
 
     // ---------- felmeddelande ----------
