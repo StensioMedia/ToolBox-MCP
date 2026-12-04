@@ -6,6 +6,11 @@ using ToolBox.Views;
 
 namespace ToolBox.Tests;
 
+// This fixture intentionally stops one message pump and measures another on a shared Windows runner.
+[CollectionDefinition("Taskbar recovery", DisableParallelization = true)]
+public sealed class TaskbarRecoveryCollection { }
+
+[Collection("Taskbar recovery")]
 public class TaskbarRecoveryTests
 {
     [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
@@ -31,7 +36,7 @@ public class TaskbarRecoveryTests
         async Task Probe()
         {
             var operation = buttonThread.Dispatcher.InvokeAsync(button.UpdateEmbeddingAsync);
-            await operation.Task.Unwrap().WaitAsync(TimeSpan.FromSeconds(4));
+            await operation.Task.Unwrap().WaitAsync(TimeSpan.FromSeconds(12));
         }
         try
         {
@@ -42,10 +47,10 @@ public class TaskbarRecoveryTests
             {
                 paused.Set();
                 // Only this test window's message pump is paused.
-                var deadline = Environment.TickCount64 + 15000;
+                var deadline = Environment.TickCount64 + 60000;
                 while (!resume.IsSet && Environment.TickCount64 < deadline) Thread.Sleep(10);
             });
-            Assert.True(paused.Wait(TimeSpan.FromSeconds(4)));
+            Assert.True(paused.Wait(TimeSpan.FromSeconds(12)));
             await Probe();
             Assert.Equal(taskbar, GetAncestor(hwnd, 1));
             await Probe();
