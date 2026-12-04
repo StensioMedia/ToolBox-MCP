@@ -108,6 +108,7 @@ public class CommandBuilderTests
     [InlineData("%USERNAME%")]
     [InlineData("a|b")]
     [InlineData("100%")]
+    [InlineData("")]
     [InlineData("(x) <y> ^z")]
     // Citerade argument lämnas orörda och fungerar i cmd, men den här bat-filens set "ALL=%*" klarar inte
     // citattecken i %*, så de prövas bara i Batch_arguments_are_escaped_for_cmd.
@@ -118,7 +119,7 @@ public class CommandBuilderTests
         try
         {
             var bat = Path.Combine(dir, "echo args.bat");
-            File.WriteAllText(bat, "@setlocal enabledelayedexpansion\r\n@set \"ALL=%*\"\r\n@(echo !ALL!)>\"%~dp0out.txt\"\r\n");
+            File.WriteAllText(bat, "@setlocal enabledelayedexpansion\r\n@set \"ALL=%*\"\r\n@(echo(!ALL!)>\"%~dp0out.txt\"\r\n");
             var spec = CommandBuilder.Build(Entry(ScriptKind.Batch, bat, args));
 
             var psi = spec.StartInfo();
@@ -178,6 +179,10 @@ public class CommandBuilderTests
         }
         finally { dir.Delete(true); }
     }
+
+    [Fact]
+    public void Elevated_entry_point_rejects_non_batch_targets() =>
+        Assert.Equal(1, BatchLauncher.Run([BatchLauncher.Switch, "example.exe", "", "", "normal"]));
 
     [Fact]
     public void Admin_flag_is_carried()

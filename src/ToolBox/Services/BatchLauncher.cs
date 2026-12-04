@@ -46,6 +46,9 @@ internal static class BatchLauncher
     internal static int Run(string[] args)
     {
         if (args.Length != 5 || args[0] != Switch || args[4] is not ("hidden" or "normal")) return 1;
+        var extension = Path.GetExtension(args[1]);
+        if (!extension.Equals(".bat", StringComparison.OrdinalIgnoreCase)
+            && !extension.Equals(".cmd", StringComparison.OrdinalIgnoreCase)) return 1;
         try
         {
             var start = StartInfo(args[1], args[2], args[3], args[4] == "hidden", elevate: false);
