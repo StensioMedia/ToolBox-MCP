@@ -1,0 +1,51 @@
+# ToolBox
+
+ToolBox är en Windows-panel för att hitta och starta egna skript, mappar, länkar och program. Öppna den med `Ctrl+Alt+T`, knappen vid aktivitetsfältet eller ikonen i meddelandefältet. Panelen och den medföljande MCP-servern använder samma katalog i `%APPDATA%\ToolBox\scripts.json`.
+
+## Installation
+
+Hämta Windows x64-installern från [Releases](https://github.com/StensioMedia/ToolBox-MCP/releases). Den innehåller .NET, desktopappen och MCP-servern. Starta ToolBox en gång för att skapa exempelkatalogen.
+
+## Anslut en MCP-klient
+
+Välj lokal stdio-transport i klienten och ange den installerade `ToolBox.Mcp.exe` som kommando. Följande exempel använder JSON-formatet för klienter med `mcpServers`. Byt ut sökvägen mot din installationsmapp.
+
+```json
+{
+  "mcpServers": {
+    "toolbox": {
+      "command": "C:\\Users\\DITT_NAMN\\AppData\\Local\\Programs\\ToolBox\\ToolBox.Mcp.exe",
+      "args": []
+    }
+  }
+}
+```
+
+Fråga till exempel ”Vilka av mina favoriter handlar om backup?” Verktyget `search_catalog` söker i namn och kategori. Resultatet visar namn, kategori, typ och favoritmarkering. Start av program och redigering av katalogen sker i Windows-panelen.
+
+Sökningen tar `query`, `favoritesOnly`, `offset` och `limit` (1–100, standard 25). Skicka tillbaka `nextOffset` för nästa sida. Servern läser ändringar vid nästa sökning, accepterar kataloger upp till 16 MiB och kan köras när panelen är stängd. Använd `--config FIL` för en separat katalog.
+
+## Bygg och testa
+
+Använd Windows x64 med .NET 8 SDK och Python 3.10 eller senare. För en installer behövs även Inno Setup 6.
+
+```powershell
+dotnet test ToolBox.sln -c Release
+python tests/Mcp/protocol.py src/ToolBox.Mcp/bin/Release/net8.0/ToolBox.Mcp.dll
+./installer/build.ps1
+```
+
+`ToolBox.Core` innehåller katalogformatet och sökningen. WPF-appen äger filskrivning, fönster och processkörning. Konsolservern använder det officiella MCP-SDK:t över stdio. Arkitekturtesterna kontrollerar beroendena mellan dessa delar och vilka fält som exponeras. Protokolltesterna startar servern som en separat process.
+
+## Verifiera releasen
+
+GitHub Actions signerar byggursprunget för installern och de två programmen via Sigstore. Kör följande med GitHub CLI i mappen med den nedladdade installern.
+
+```powershell
+gh attestation verify ToolBox-Setup-1.2.0.exe --repo StensioMedia/ToolBox-MCP
+```
+
+## Licens
+
+ToolBox-koden är tillgänglig under MIT. Bricolage Grotesque distribueras under SIL Open Font License. Licenser och meddelanden för de medföljande beroendena finns i `licenses` samt `src/ToolBox/Fonts/OFL.txt`.
+
