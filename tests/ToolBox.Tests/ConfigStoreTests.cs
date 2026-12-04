@@ -189,13 +189,30 @@ public class ConfigStoreTests
         var path = Path.Combine(dir, "scripts.json");
         File.WriteAllText(path, "{}");
         // Som Load före rättelsen: delar läs/skriv men inte radering, så att flytten över filen nekas.
-        var reader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var locked = new ManualResetEventSlim();
+        using var saving = new ManualResetEventSlim();
+        // xUnit can occupy its scheduler while Save is blocked. Release the real Windows file
+        // handle on an independent, already running thread so the simulated hold lasts 60 ms.
+        var holder = new Thread(() =>
+        {
+            using var reader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            locked.Set();
+            saving.Wait();
+            Thread.Sleep(60);
+        }) { IsBackground = true };
+        holder.Start();
         try
         {
-            _ = Task.Delay(60).ContinueWith(_ => reader.Dispose());
+            Assert.True(locked.Wait(TimeSpan.FromSeconds(10)));
+            saving.Set();
             ConfigStore.Save(path, new ToolBoxConfig());
             Assert.Null(ConfigStore.Load(path).Error);
         }
-        finally { reader.Dispose(); Directory.Delete(dir, true); }
+        finally
+        {
+            saving.Set();
+            holder.Join();
+            Directory.Delete(dir, true);
+        }
     }
 }
