@@ -207,7 +207,11 @@ public class CommandBuilderTests
             Assert.True(helper.UseShellExecute);
             Assert.Equal("runas", helper.Verb);
             // Exercise the post-consent entry point without showing a UAC prompt in CI.
-            Assert.Equal(17, BatchLauncher.Run(helper.ArgumentList.ToArray()));
+            var hosted = Path.GetFileName(helper.FileName).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase);
+            if (hosted) Assert.Equal(typeof(App).Assembly.Location, helper.ArgumentList[0]);
+            var arguments = helper.ArgumentList.Skip(hosted ? 1 : 0).ToArray();
+            Assert.Equal(BatchLauncher.Switch, arguments[0]);
+            Assert.Equal(17, BatchLauncher.Run(arguments));
             Assert.Equal("%USERNAME%", File.ReadAllText(Path.Combine(dir.FullName, "out.txt")).Trim());
         }
         finally { dir.Delete(true); }
