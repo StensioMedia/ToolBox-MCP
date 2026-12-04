@@ -15,17 +15,19 @@ public sealed class AddView : ScrollViewer
     readonly Action<string> _pickFolder;
     readonly Action<string, string> _addUrl;
     readonly Action _back;
+    readonly Func<string> _defaultCategory;
 
     TextBox _category = null!;
     TextBox _url = null!;
     TextBlock _message = null!;
 
-    public AddView(Action<string> pickFiles, Action<string> pickFolder, Action<string, string> addUrl, Action back)
+    public AddView(Action<string> pickFiles, Action<string> pickFolder, Action<string, string> addUrl, Action back, Func<string> defaultCategory)
     {
         _pickFiles = pickFiles;
         _pickFolder = pickFolder;
         _addUrl = addUrl;
         _back = back;
+        _defaultCategory = defaultCategory;
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
         Reset();
@@ -38,7 +40,7 @@ public sealed class AddView : ScrollViewer
         root.Children.Add(Header());
 
         root.Children.Add(Heading(UiText.Get("Category")));
-        _category = Field(UiText.Get("General"));
+        _category = Field(_defaultCategory());
         root.Children.Add(Frame(_category));
         root.Children.Add(Hint(UiText.Get("CategoryHelp")));
 
@@ -69,7 +71,7 @@ public sealed class AddView : ScrollViewer
 
     public void ShowMessage(string text) => _message.Text = "✓  " + text;
 
-    string CategoryText() => string.IsNullOrWhiteSpace(_category.Text) ? UiText.Get("General") : _category.Text.Trim();
+    string CategoryText() => string.IsNullOrWhiteSpace(_category.Text) ? _defaultCategory() : _category.Text.Trim();
 
     void AddUrl()
     {

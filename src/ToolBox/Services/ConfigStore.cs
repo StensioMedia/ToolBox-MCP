@@ -9,6 +9,21 @@ public static class ConfigStore
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ToolBox", "scripts.json");
 
+    internal static string CategoryForNewEntry(IEnumerable<ScriptEntry> entries, string preferred)
+    {
+        // Keep a catalog's existing default group when the display language changes.
+        var english = UiText.Resources.GetString("General", System.Globalization.CultureInfo.InvariantCulture);
+        var swedish = UiText.Resources.GetString("General", System.Globalization.CultureInfo.GetCultureInfo("sv"));
+        string? existing = null;
+        foreach (var entry in entries)
+        {
+            if (string.Equals(entry.Category, preferred, StringComparison.OrdinalIgnoreCase)) return entry.Category;
+            if (string.Equals(entry.Category, english, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(entry.Category, swedish, StringComparison.OrdinalIgnoreCase)) existing ??= entry.Category;
+        }
+        return existing ?? preferred;
+    }
+
     public static LoadResult Load(string path)
     {
         try

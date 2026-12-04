@@ -10,7 +10,7 @@ Download the Windows x64 installer from [Releases](https://github.com/StensioMed
 
 URL entries support HTTP, HTTPS and mailto links. Entering a host name such as `example.org` in the address field creates an HTTPS link.
 
-In Settings, choose Automatic, Svenska or English under Language. Automatic follows the Windows display language and uses English for languages other than Swedish.
+In Settings, choose Automatic, Svenska or English under Language. Automatic follows the Windows display language and uses English for languages other than Swedish. Existing catalogs without a language preference use Automatic after upgrading and keep their saved entry names and categories.
 
 ## Connect an MCP client
 

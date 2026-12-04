@@ -38,6 +38,7 @@ public partial class MainWindow : Window
     internal OverlayNavigator Overlays { get; }
     public bool IsOpen => _motion.IsOpen;
     public ToolBoxConfig Config => _config;
+    string DefaultCategory() => ConfigStore.CategoryForNewEntry(_config.Scripts, UiText.Get("General"));
 
     public MainWindow()
     {
@@ -56,7 +57,7 @@ public partial class MainWindow : Window
         HwndSource.FromHwnd(hwnd)!.AddHook(WndProc);
 
         _settingsView = new SettingsView(() => _config.Settings, Change, OpenJson, () => Overlays.Show(null));
-        _addView = new AddView(PickFiles, PickFolder, AddUrl, () => Overlays.Show(null));
+        _addView = new AddView(PickFiles, PickFolder, AddUrl, () => Overlays.Show(null), DefaultCategory);
 
         Reload();
         StartWatcher();
@@ -364,7 +365,7 @@ public partial class MainWindow : Window
 
     void Window_Drop(object sender, DragEventArgs e)
     {
-        if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddPaths(files, UiText.Get("General"));
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddPaths(files, DefaultCategory());
     }
 
     // ---------- inställningar och lägg till ----------
@@ -414,7 +415,7 @@ public partial class MainWindow : Window
             Name = EntryName(f),
             Kind = CommandBuilder.GuessKind(f),
             Path = f,
-            Category = string.IsNullOrWhiteSpace(category) ? UiText.Get("General") : category.Trim(),
+            Category = string.IsNullOrWhiteSpace(category) ? DefaultCategory() : category.Trim(),
         }).ToList());
 
     /// <summary>Mappens eller filens namn. En enhetsrot som "C:\" har inget namn, så då används själva sökvägen.</summary>

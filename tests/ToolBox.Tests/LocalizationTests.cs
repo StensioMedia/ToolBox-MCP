@@ -8,6 +8,13 @@ namespace ToolBox.Tests;
 public class LocalizationTests
 {
     [Theory]
+    [InlineData("Allmänt", "General", "Allmänt")]
+    [InlineData("General", "Allmänt", "General")]
+    [InlineData("Team", "General", "General")]
+    public void New_entries_reuse_an_existing_default_category(string existing, string preferred, string expected) =>
+        Assert.Equal(expected, ConfigStore.CategoryForNewEntry([new ToolBox.Models.ScriptEntry { Category = existing }], preferred));
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void English_and_Swedish_resource_keys_match(bool desktop)
