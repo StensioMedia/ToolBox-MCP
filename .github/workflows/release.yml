@@ -2,7 +2,7 @@ name: Test and release
 on:
   push:
     branches: [main]
-    tags: ['v*']
+  workflow_dispatch:
   pull_request:
 
 permissions:
@@ -22,41 +22,60 @@ jobs:
 
   release:
     needs: test
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')
     runs-on: windows-2022
     permissions:
       contents: write
-      id-token: write
       attestations: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
-        with:
-          dotnet-version: 8.0.x
-      - name: Match release tag to the product version
+      - name: Verify the signed draft and its installed programs
         shell: pwsh
         run: |
           $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
-          if ($env:GITHUB_REF_NAME -cne "v$version") { throw "Release tag must match Directory.Build.props" }
-      - run: dotnet restore src/ToolBox.Mcp --locked-mode
-      - run: ./installer/build.ps1
-      - name: Sign build provenance for the installer and both executables
-        id: provenance
-        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
+          if ($env:GITHUB_REF_NAME -cne "v$version") { throw 'Version mismatch' }
+          $draft = gh release view $env:GITHUB_REF_NAME --json isDraft --jq .isDraft
+          if ($LASTEXITCODE -or $draft -cne 'true') { throw 'Expected a draft release' }
+          $name = "ToolBox-Setup-$version.exe"
+          gh release download $env:GITHUB_REF_NAME --pattern $name --dir signed
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./installer/verify-signature.ps1 "signed/$name"
+          $installed = Join-Path $PWD 'installed'
+          $process = Start-Process "signed/$name" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /DIR=`"$installed`"" -Wait -PassThru -WindowStyle Hidden
+          if ($process.ExitCode) { throw "Setup failed: $($process.ExitCode)" }
+          foreach ($exe in 'ToolBox.exe', 'ToolBox.Mcp.exe') {
+            $file = Get-Item -LiteralPath (Join-Path $installed $exe)
+            ./installer/verify-signature.ps1 $file.FullName
+            if ($file.VersionInfo.FileVersionRaw.ToString(3) -ne $version) { throw "Wrong version: $exe" }
+          }
+          python tests/Mcp/protocol.py "$installed/ToolBox.Mcp.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Attest the Windows signature verification
+        id: signatures
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: |
-            installer-out/ToolBox-Setup-*.exe
-            build/publish/ToolBox.exe
-            build/mcp/ToolBox.Mcp.exe
-      - name: Verify and publish the installer
+            signed/ToolBox-Setup-*.exe
+            installed/ToolBox.exe
+            installed/ToolBox.Mcp.exe
+          predicate-type: https://github.com/StensioMedia/ToolBox-MCP/attestations/authenticode/v1
+          predicate: '{"publisher":"Stensiö Media Enterprise AB","timestamped":true,"windowsSignatureStatus":"Valid"}'
+      - name: Publish the verified installer
         shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
-          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          BUNDLE: ${{ steps.signatures.outputs.bundle-path }}
         run: |
-          $setup = (Get-Item installer-out/ToolBox-Setup-*.exe).FullName
-          Copy-Item -LiteralPath $env:BUNDLE -Destination installer-out/provenance.jsonl
-          gh attestation verify $setup --repo $env:GITHUB_REPOSITORY --bundle installer-out/provenance.jsonl
+          $setup = Get-Item signed/ToolBox-Setup-*.exe
+          Copy-Item -LiteralPath $env:BUNDLE -Destination signed/authenticode.jsonl
+          gh attestation verify $setup.FullName --repo $env:GITHUB_REPOSITORY --bundle signed/authenticode.jsonl --predicate-type https://github.com/StensioMedia/ToolBox-MCP/attestations/authenticode/v1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          gh release create $env:GITHUB_REF_NAME $setup installer-out/provenance.jsonl --verify-tag --title "ToolBox $env:GITHUB_REF_NAME" --notes "Windows x64 installer with the ToolBox desktop app and local MCP catalog server. Includes a signed build provenance bundle."
+          gh release upload $env:GITHUB_REF_NAME signed/authenticode.jsonl --clobber
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $assets = (gh release view $env:GITHUB_REF_NAME --json assets | ConvertFrom-Json).assets
+          $remote = $assets | Where-Object name -eq $setup.Name
+          if ($remote.digest -ne ('sha256:' + (Get-FileHash $setup.FullName).Hash)) { throw 'Release asset changed' }
+          gh release edit $env:GITHUB_REF_NAME --draft=false --latest
 

@@ -39,11 +39,14 @@ python tests/Mcp/protocol.py src/ToolBox.Mcp/bin/Release/net8.0/ToolBox.Mcp.dll
 
 ## Verifiera releasen
 
-GitHub Actions signerar byggursprunget för installern och de två programmen via Sigstore. Kör följande med GitHub CLI i mappen med den nedladdade installern.
+Från version 1.2.1 bär installern, ToolBox.exe och ToolBox.Mcp.exe tidsstämplade Authenticode-signaturer från **Stensiö Media Enterprise AB**. Kontrollera fliken **Digitala signaturer** i filens egenskaper. GitHub Actions installerar paketet på en separat Windows-maskin, kontrollerar alla tre signaturerna och provar den installerade MCP-servern före publicering. Verifieringsresultatet är signerat med Sigstore.
 
 ```powershell
-gh attestation verify ToolBox-Setup-1.2.0.exe --repo StensioMedia/ToolBox-MCP
+Get-AuthenticodeSignature .\ToolBox-Setup-1.2.1.exe
+gh attestation verify ToolBox-Setup-1.2.1.exe --repo StensioMedia/ToolBox-MCP --predicate-type https://github.com/StensioMedia/ToolBox-MCP/attestations/authenticode/v1
 ```
+
+Utgivaren bygger med `./installer/build.ps1 -SigningMetadata FIL` på en dator med Azure Artifact Signing-klienten, Windows SDK och behörighet till certifikatprofilen. Ladda upp installern till ett releaseutkast för versionstaggen och kör `gh workflow run release.yml --ref vVERSION` för verifiering och publicering.
 
 ## Licens
 
